@@ -62,11 +62,10 @@ class DashboardHandler(SimpleHTTPRequestHandler):
     def do_GET(self):
         path = urlparse(self.path).path
         if path == "/api/health":
-            try:
-                firebase_db()
-                self.send_json(200, {"firebase": "connected"})
-            except RuntimeError as error:
-                self.send_json(503, {"error": str(error)})
+            # Keep the platform health check shallow. Firebase secrets are
+            # added after the initial service is created on Render; /api/latest
+            # is the endpoint that verifies Firebase credentials and access.
+            self.send_json(200, {"status": "ok"})
             return
         if path in ("/api/latest", "/api/history"):
             try:
