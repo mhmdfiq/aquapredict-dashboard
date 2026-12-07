@@ -5,11 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#006B6B">
   <title>AquaPredict | Water Surge Monitor</title>
-  <link rel="stylesheet" href="styles.css"> <!--/styles.css for vm-->
+  <link rel="stylesheet" href="/styles.css"> <!--/styles.css for vm-->
   <script src="/app.js" defer></script>
 </head>
 <body>
   <aside class="sidebar">
+    <nav class="nav_container" aria-label="AquaPredict dashboard navigation">
     <a class="brand" href="#overview" aria-label="AquaPredict overview">
       <span class="brand-mark">A</span><span>Aqua<span class="brand-light">Predict</span></span>
     </a>
@@ -22,7 +23,7 @@
       <button class="nav-link" data-view="health"><span>⌁</span> Network Health</button>
       <button class="nav-link" data-view="history"><span>▤</span> History</button>
     </nav>
-    <div class="sidebar-bottom"><span class="live-pulse"></span><span id="connection-label">Checking connection</span></div>
+    </nav>
   </aside>
 
   <main class="main">
