@@ -3,13 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0b1220">
+  <meta name="theme-color" content="#006B6B">
   <title>AquaPredict | Water Surge Monitor</title>
-  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="styles.css"> <!--/styles.css for vm-->
   <script src="/app.js" defer></script>
 </head>
 <body>
   <aside class="sidebar">
+    <nav class="nav_container" aria-label="AquaPredict dashboard navigation">
     <a class="brand" href="#overview" aria-label="AquaPredict overview">
       <span class="brand-mark">A</span><span>Aqua<span class="brand-light">Predict</span></span>
     </a>
@@ -22,61 +23,173 @@
       <button class="nav-link" data-view="health"><span>⌁</span> Network Health</button>
       <button class="nav-link" data-view="history"><span>▤</span> History</button>
     </nav>
-    <div class="sidebar-bottom"><span class="live-pulse"></span><span id="connection-label">Checking connection</span></div>
+    </nav>
   </aside>
 
   <main class="main">
+    <div class="overview-hero-shell">
     <header class="topbar">
       <div><div class="eyebrow">WATER SURGE MONITORING</div><h1 id="page-title">Overview</h1></div>
       <div class="top-actions"><span class="data-badge" id="data-mode">Connecting…</span><button class="icon-button" id="refresh-button" title="Refresh dashboard" aria-label="Refresh dashboard">↻</button></div>
     </header>
 
     <section class="view active" id="view-overview">
-      <div class="welcome-row"><div><h2>Water Status <span class="live-tag"><i></i> LIVE</span></h2><p>Current sensor conditions and machine-learning assessment.</p></div><div class="updated-label">Last reading <strong id="last-updated">Waiting for data</strong></div></div>
-      <div class="metric-grid">
-        <article class="metric-card"><div class="metric-label">WATER LEVEL</div><div class="metric-value"><span id="water-level">—</span><small>cm</small></div><div class="metric-foot">Ultrasonic sensor</div><span class="metric-icon blue">↕</span></article>
-        <article class="metric-card"><div class="metric-label">RATE OF RISE</div><div class="metric-value"><span id="rate-rise">—</span><small>cm/min</small></div><div class="metric-foot" id="rise-trend">Waiting for readings</div><span class="metric-icon cyan">⌁</span></article>
-        <article class="metric-card"><div class="metric-label">DEVICE WARNING</div><div class="metric-value word" id="device-risk">—</div><div class="metric-foot">ESP32 threshold alert</div><span class="metric-icon" id="device-icon">●</span></article>
-        <article class="metric-card"><div class="metric-label">ML ASSESSMENT</div><div class="metric-value word" id="predicted-risk">—</div><div class="metric-foot">Demo model prediction</div><span class="metric-icon purple">✳</span></article>
-      </div>
-
-      <div class="content-grid overview-grid">
+      <div class="overview-top-grid">
+        <div class="overview-status">
+          <div class="welcome-row"><div><h2>Water Status <span class="live-tag"><i></i> LIVE</span></h2><p>Key indicators updated in real time.</p></div><div class="updated-label">Last reading<strong id="last-updated">Waiting for data</strong></div></div>
+          <div class="metric-grid">
+            <article class="metric-card"><div class="metric-label">WATER LEVEL</div><div class="metric-value"><span id="water-level">—</span><small>cm</small></div><div class="metric-foot">Ultrasonic sensor</div><span class="metric-icon blue">↕</span></article>
+            <article class="metric-card"><div class="metric-label">RATE OF RISE</div><div class="metric-value"><span id="rate-rise">—</span><small>cm/min</small></div><div class="metric-foot" id="rise-trend">Waiting for readings</div><span class="metric-icon cyan">⌁</span></article>
+            <article class="metric-card"><div class="metric-label">DEVICE WARNING</div><div class="metric-value word" id="device-risk">—</div><div class="metric-foot">ESP32 threshold alert</div><span class="metric-icon" id="device-icon">●</span></article>
+            <article class="metric-card"><div class="metric-label">ML ASSESSMENT</div><div class="metric-value word" id="predicted-risk">—</div><div class="metric-foot">Demo model prediction</div><span class="metric-icon purple">✳</span></article>
+          </div>
+        </div>
         <article class="panel chart-panel"><div class="panel-heading"><div><h3>Water Level Trend</h3><p>Recent readings from the sensor</p></div><span class="panel-tag">HISTORY</span></div><div class="chart-wrap"><canvas id="level-chart" aria-label="Water level history chart"></canvas><div id="chart-empty" class="chart-empty">Recent readings will appear here.</div></div><div class="chart-legend"><span><i class="legend-blue"></i>Water level (cm)</span><span id="history-count">0 readings</span></div></article>
-        <article class="panel summary-panel"><div class="panel-heading"><div><h3>Current Assessment</h3><p>Latest device and model outputs</p></div><span class="shield">✓</span></div><div class="assessment-row"><span class="assessment-dot" id="device-dot"></span><div><small>LOCAL DEVICE WARNING</small><strong id="device-assessment">Waiting for data</strong></div></div><div class="assessment-row"><span class="assessment-dot purple-dot"></span><div><small>ML MODEL PREDICTION</small><strong id="model-assessment">Waiting for data</strong></div></div><div class="note-box">The device warning uses ESP32 thresholds. The ML result is a separate demo prediction.</div><div class="panel-link" data-open-view="alerts">View risk &amp; alerts <span>→</span></div></article>
       </div>
 
-      <article class="panel forecast-strip"><div class="panel-heading"><div><h3>Weather Forecast</h3><p>Regional Gombak forecast from MET Malaysia</p></div><button class="text-button" data-open-view="forecast">Full forecast →</button></div><div class="forecast-preview" id="forecast-preview"><div class="forecast-loading">Loading forecast…</div></div><div class="small-note">Regional forecast only; it is not specific to Taman Rimba Templer and does not provide rainfall amounts.</div></article>
+      <section class="overview-outlook" aria-labelledby="overview-outlook-title">
+        <div class="overview-section-heading"><h2 id="overview-outlook-title">Rainfall &amp; Prediction</h2><p>Regional weather context and the model’s current risk assessment.</p></div>
+        <div class="overview-grid">
+          <article class="panel forecast-strip"><div class="panel-heading"><div><h3>Regional Weather Forecast</h3><p>Gombak forecast from MET Malaysia</p></div><button class="text-button" data-open-view="forecast">Full forecast →</button></div><div class="forecast-preview" id="forecast-preview"><div class="forecast-loading">Loading forecast…</div></div><div class="small-note">This regional forecast is not specific to the monitoring site and does not include rainfall totals.</div></article>
+          <article class="panel summary-panel"><div class="panel-heading"><div><h3>Current Risk Assessment</h3><p>Device alert and separate demo model output</p></div><span class="shield">✓</span></div><div class="assessment-row"><span class="assessment-dot" id="device-dot"></span><div><small>LOCAL DEVICE WARNING</small><strong id="device-assessment">Waiting for data</strong></div></div><div class="assessment-row"><span class="assessment-dot purple-dot"></span><div><small>ML MODEL PREDICTION</small><strong id="model-assessment">Waiting for data</strong></div></div><div class="note-box">The device warning uses ESP32 thresholds. The ML result is a separate demo prediction.</div><div class="panel-link" data-open-view="alerts">View risk &amp; alerts <span>→</span></div></article>
+        </div>
+      </section>
     </section>
+    </div>
 
     <section class="view" id="view-forecast">
-      <div class="section-intro"><div><h2>Weather Forecast</h2><p>Upcoming regional conditions for Gombak, Selangor.</p></div><span class="source-pill">MET Malaysia · data.gov.my</span></div>
-      <article class="panel"><div class="panel-heading"><div><h3>Gombak District Forecast</h3><p>Forecast descriptions and temperature range</p></div><button class="text-button" id="forecast-refresh">Refresh forecast ↻</button></div><div class="table-scroll"><table><thead><tr><th>Date</th><th>Forecast</th><th>Expected period</th><th>Min temp</th><th>Max temp</th></tr></thead><tbody id="forecast-table"><tr><td colspan="5" class="empty-cell">Loading forecast…</td></tr></tbody></table></div><div class="small-note">This regional forecast is context for monitoring. It is not site-specific and does not include rainfall totals.</div></article>
+      <div class="forecast-page-head">
+        <h2>Weather Forecast</h2>
+        <p>Upcoming precipitation and temperature context for hydrology risk.</p>
+        <a class="forecast-cta" href="https://www.met.gov.my/forecast/weather/district/Ds055/" target="_blank">View full forecast</a>
+      </div>
+      <div class="forecast-chart-grid">
+        <article class="panel forecast-chart-panel">
+          <div class="panel-heading"><div><h3>Rain Forecast</h3><p>Rainfall (mm)</p></div><span class="chart-period">HOURLY</span></div>
+          <div class="forecast-chart-empty" id="rain-chart-empty">Hourly rainfall values are not included in the current regional forecast feed.</div>
+          <div class="chart-axis-caption">Hour</div>
+        </article>
+        <article class="panel forecast-chart-panel">
+          <div class="panel-heading"><div><h3>Temperature Forecast</h3><p>Daily minimum and maximum (°C)</p></div><span class="chart-period">GOMBAK</span></div>
+          <div class="forecast-chart-wrap"><canvas id="temperature-chart" aria-label="Daily minimum and maximum temperature forecast"></canvas><div class="forecast-chart-empty" id="temperature-chart-empty">Temperature forecast appears when the API server is configured.</div></div>
+          <div class="forecast-chart-footer"><span><i class="forecast-legend-min"></i>Minimum</span><span><i class="forecast-legend-max"></i>Maximum</span></div>
+        </article>
+      </div>
     </section>
 
     <section class="view" id="view-alerts">
-      <div class="section-intro"><div><h2>Risk &amp; Alerts</h2><p>Recent readings where either the device warning or ML prediction was elevated.</p></div><span class="source-pill">Device and ML are shown separately</span></div>
-      <div class="alert-summary" id="alert-summary"></div>
-      <article class="panel"><div class="panel-heading"><div><h3>Recent risk events</h3><p>Events are derived from saved sensor readings.</p></div></div><div id="alert-list" class="event-list"><div class="empty-state">Loading risk events…</div></div></article>
-      <p class="disclaimer">Prototype warning display only. The model uses illustrative training data and is not validated for real-world flood safety.</p>
+      <div class="alerts-overview">
+        <div class="alerts-intro">
+          <h2>Alert History (Automated)</h2>
+          <p>Warnings generated automatically by the system. Review timing and affected parameters.</p>
+        </div>
+        <div class="alert-summary" id="alert-summary" aria-live="polite">
+          <article class="alert-summary-item alert-tone-unknown" id="alert-risk-card">
+            <div class="alert-summary-icon" aria-hidden="true">🚨</div>
+            <div class="alert-summary-title" id="alert-risk-title">Risk Status Unavailable</div>
+            <div class="alert-summary-note" id="alert-risk-note">Device: UNKNOWN · ML: UNKNOWN</div>
+            <strong class="alert-summary-value"><span id="alert-risk-time">No recent reading</span><br>• <span id="alert-risk-level">Water level not reported</span></strong>
+          </article>
+          <article class="alert-summary-item alert-tone-unavailable">
+            <div class="alert-summary-icon" aria-hidden="true">🌧️</div>
+            <div class="alert-summary-title">Rainfall Spike</div>
+            <div class="alert-summary-note">Short-term precipitation increase</div>
+            <strong class="alert-summary-value">Unavailable</strong>
+            <div class="alert-summary-status">Rainfall values are not provided</div>
+          </article>
+          <article class="alert-summary-item alert-tone-neutral" id="alert-rate-card">
+            <div class="alert-summary-icon" aria-hidden="true">📉</div>
+            <div class="alert-summary-title">Rate of Change Warning</div>
+            <div class="alert-summary-note" id="alert-rate-note">Rate data unavailable</div>
+            <strong class="alert-summary-value"><span id="alert-rate-time">No recent reading</span><br>• <span id="alert-rate-value">Rate not reported</span></strong>
+          </article>
+          <article class="alert-summary-item alert-tone-unavailable">
+            <div class="alert-summary-icon" aria-hidden="true">📦</div>
+            <div class="alert-summary-title">Network Packet Loss</div>
+            <div class="alert-summary-note">LoRa reliability</div>
+            <strong class="alert-summary-value">Not reported</strong>
+            <div class="alert-summary-status">Packet counters are not in the data feed</div>
+          </article>
+        </div>
+      </div>
+      
     </section>
 
     <section class="view" id="view-health">
-      <div class="section-intro"><div><h2>Network &amp; Sensor Node Health</h2><p>Availability is inferred from the latest readings and the fields actually reported by the device.</p></div><span class="source-pill">Live status</span></div>
-      <div class="health-grid">
-        <article class="health-card"><div class="health-symbol blue">⌁</div><div class="health-title">Master ESP32</div><div class="health-detail">LoRa receiver and MQTT gateway</div><div class="health-value" id="master-status">Waiting for data</div><div class="health-foot" id="master-seen">No recent reading</div></article>
-        <article class="health-card"><div class="health-symbol cyan">◉</div><div class="health-title">Ultrasonic sensor</div><div class="health-detail">Water level measurement</div><div class="health-value" id="sensor-status">Waiting for data</div><div class="health-foot" id="sensor-seen">No recent reading</div></article>
-        <article class="health-card"><div class="health-symbol orange">⌁</div><div class="health-title">LoRa signal</div><div class="health-detail">RSSI from the latest packet</div><div class="health-value" id="rssi-value">Not reported</div><div class="health-foot">Displayed only when sent by the device</div></article>
-        <article class="health-card"><div class="health-symbol purple">↗</div><div class="health-title">Firebase data link</div><div class="health-detail">Latest reading storage</div><div class="health-value" id="firebase-status">Checking…</div><div class="health-foot">Server-side Admin SDK connection</div></article>
-        <article class="health-card"><div class="health-symbol green">◎</div><div class="health-title">Slave warning unit</div><div class="health-detail">ESP-NOW LED and buzzer controller</div><div class="health-value muted-value">Not reported</div><div class="health-foot">Slave heartbeat is not stored in Firebase yet</div></article>
-        <article class="health-card"><div class="health-symbol gray">◌</div><div class="health-title">Packet reliability</div><div class="health-detail">Recent packet delivery percentage</div><div class="health-value muted-value">Not reported</div><div class="health-foot">Needs packet counters in the data stream</div></article>
+      <div class="health-overview">
+        <div class="health-intro">
+          <h2>Network &amp; Sensor Node Health</h2>
+          <p>LoRa link quality and sensor-node availability.</p>
+        </div>
+        <div class="health-grid">
+          <article class="alert-summary-item alert-tone-unavailable" id="master-card">
+            <div class="alert-summary-icon" aria-hidden="true">🛰️</div>
+            <div class="alert-summary-title">Node A (Upstream)</div>
+            <div class="alert-summary-note">Status</div>
+            <strong class="alert-summary-value" id="master-status">Waiting for data</strong>
+            <div class="alert-summary-status" id="master-seen">No recent reading</div>
+          </article>
+          <article class="alert-summary-item alert-tone-unavailable">
+            <div class="alert-summary-icon" aria-hidden="true">📡</div>
+            <div class="alert-summary-title">Telemetry (Midpoint)</div>
+            <div class="alert-summary-note">Slave warning unit</div>
+            <strong class="alert-summary-value">Not reported</strong>
+            <div class="alert-summary-status">Slave heartbeat is not stored in the feed.</div>
+          </article>
+          <article class="alert-summary-item alert-tone-unavailable" id="sensor-card">
+            <div class="alert-summary-icon" aria-hidden="true">🛰️</div>
+            <div class="alert-summary-title">Node B (Master Gateway)</div>
+            <div class="alert-summary-note">Ultrasonic sensor status</div>
+            <strong class="alert-summary-value" id="sensor-status">Waiting for data</strong>
+            <div class="alert-summary-status" id="sensor-seen">No recent reading</div>
+          </article>
+          <article class="alert-summary-item alert-tone-unavailable" id="gateway-card">
+            <div class="alert-summary-icon" aria-hidden="true">🧰</div>
+            <div class="alert-summary-title">Gateway Link</div>
+            <div class="alert-summary-note">Firebase connection</div>
+            <strong class="alert-summary-value" id="firebase-status">Checking…</strong>
+            <div class="alert-summary-status">RSSI <span id="rssi-value">Not reported</span> · SNR <span id="snr-value">Not reported</span></div>
+          </article>
+          <article class="alert-summary-item alert-tone-unavailable">
+            <div class="alert-summary-icon" aria-hidden="true">🧪</div>
+            <div class="alert-summary-title">Water Level Sensor</div>
+            <div class="alert-summary-note">Calibration</div>
+            <strong class="alert-summary-value">Not reported</strong>
+            <div class="alert-summary-status">Calibration status is not included in readings.</div>
+          </article>
+          <article class="alert-summary-item alert-tone-unavailable">
+            <div class="alert-summary-icon" aria-hidden="true">📦</div>
+            <div class="alert-summary-title">Packet Reliability</div>
+            <div class="alert-summary-note">Recent packet delivery</div>
+            <strong class="alert-summary-value">Not reported</strong>
+            <div class="alert-summary-status">Packet counters are not included in the data feed.</div>
+          </article>
+        </div>
       </div>
     </section>
 
-    <section class="view" id="view-history">
-      <div class="section-intro"><div><h2>Historical Readings</h2><p>Recent water-level measurements and saved risk outputs.</p></div><button class="text-button" id="export-history">Export CSV ↓</button></div>
-      <article class="panel"><div class="panel-heading"><div><h3>Reading history</h3><p id="history-description">Most recent saved readings</p></div><span class="panel-tag" id="history-total">0 RECORDS</span></div><div class="table-scroll"><table><thead><tr><th>Date &amp; time (MYT)</th><th>Water level</th><th>Rate of rise</th><th>Device warning</th><th>ML prediction</th></tr></thead><tbody id="history-table"><tr><td colspan="5" class="empty-cell">Loading readings…</td></tr></tbody></table></div></article>
+    <section class="view active" id="view-history">
+      <div class="history-intro">
+        <h2>Historical Graphs</h2>
+        <p>Compare current conditions against historical patterns.</p>
+        <button class="history-export" id="export-history" type="button">Export</button>
+        <span class="history-description" id="history-description">Most recent saved readings</span>
+      </div>
+      <div class="history-chart-grid">
+        <article class="panel history-chart-panel">
+          <div class="history-chart-heading"><h3>Water Level vs. Time (Last 7 days)</h3><p>Water Level (cm)</p></div>
+          <div class="history-plot"><canvas id="history-level-chart" aria-label="Water level over the last 7 days"></canvas><div class="history-chart-empty" id="history-level-empty">Historical water-level readings will appear here.</div></div>
+          <div class="history-axis-label">Day/Time</div>
+        </article>
+        <article class="panel history-chart-panel">
+          <div class="history-chart-heading"><h3>Rate of Change vs. Time (Last 7 days)</h3><p>cm/min</p></div>
+          <div class="history-plot"><canvas id="history-rate-chart" aria-label="Rate of change over the last 7 days"></canvas><div class="history-chart-empty" id="history-rate-empty">Historical rate readings will appear here.</div></div>
+          <div class="history-axis-label">Day/Time</div>
+        </article>
+      </div>
+      <div class="history-meta"><span id="history-total">0 records</span></div>
     </section>
-    <footer class="footer"><span>AquaPredict · Final Year Project prototype</span><span>Regional forecast and demo ML outputs are informational.</span></footer>
+    <footer class="footer"><span>AquaPredict · Final Year Project prototype</span><span>Regional forecast and demo ML outputs are informational.</span><div class="sidebar-bottom"><span class="live-pulse"></span><span id="connection-label">Checking connection</span></div></footer>
   </main>
 </body>
 </html>

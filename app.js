@@ -1,7 +1,7 @@
 const demo = {
   latest: {
     device_id: "master-esp32-01", reading_id: "demo-preview-reading", timestamp_MYT: new Date().toISOString(),
-    water_level: 6.35, rate_of_rise: 0.0, device_risk: "LOW", predicted_risk: "Moderate", rssi: null
+    water_level: 6.35, rate_of_rise: 2.1, device_risk: "MODERATE", predicted_risk: "LOW", rssi: -20, snr: 7.5
   },
   history: [], forecast: []
 };
@@ -14,12 +14,14 @@ document.querySelectorAll("[data-open-view]").forEach((button) => button.addEven
 $("refresh-button").addEventListener("click", loadDashboard);
 $("forecast-refresh").addEventListener("click", loadForecast);
 $("export-history").addEventListener("click", exportHistory);
-window.addEventListener("resize", () => drawChart(state.history));
+window.addEventListener("resize", () => { renderChart(); renderHistoryCharts(); renderTemperatureChart(); });
 
 function showView(name) {
   document.querySelectorAll(".nav-link").forEach((button) => button.classList.toggle("active", button.dataset.view === name));
   document.querySelectorAll(".view").forEach((section) => section.classList.toggle("active", section.id === `view-${name}`));
   $("page-title").textContent = titles[name] || "Overview";
+  if (name === "forecast") renderTemperatureChart();
+  if (name === "history") renderHistoryCharts();
 }
 
 async function getJson(path, timeoutMs = 12000) {
@@ -77,6 +79,7 @@ async function loadHistory() {
   }
   renderHistory();
   renderChart();
+  renderHistoryCharts();
   renderAlerts();
 }
 
@@ -125,36 +128,125 @@ function renderLatest() {
   $("device-dot").style.background = riskColor(deviceRisk);
   $("rise-trend").textContent = Number(latest.rate_of_rise) > 0.02 ? "Rising" : Number(latest.rate_of_rise) < -0.02 ? "Falling" : "Stable";
   $("last-updated").textContent = latest.timestamp_MYT ? formatDate(latest.timestamp_MYT) : "No timestamp";
+  renderAlerts();
 }
 
 function renderHistory() {
   const rows = state.history.slice().reverse();
   $("history-count").textContent = `${state.history.length} readings`;
-  $("history-total").textContent = `${rows.length} RECORDS`;
-   $("history-description").textContent = rows.length ? `Showing ${rows.length} recent Firebase readings` : state.connected ? "No readings are stored yet." : "No live history loaded in preview mode";
-  $("history-table").innerHTML = rows.length ? rows.map((row) => `<tr><td>${escapeHtml(formatDate(row.timestamp_MYT))}</td><td>${number(row.water_level)} cm</td><td>${number(row.rate_of_rise)} cm/min</td><td>${riskPill(row.device_risk)}</td><td>${riskPill(row.predicted_risk)}</td></tr>`).join("") : '<tr><td colspan="5" class="empty-cell">No Firebase reading history loaded.</td></tr>';
+  $("history-total").textContent = `${rows.length} records`;
+  $("history-description").textContent = rows.length ? `Showing ${rows.length} saved readings` : state.connected ? "No readings are stored yet." : "No live history loaded in preview mode";
+  renderHistoryCharts();
 }
 
 function renderForecast() {
   const records = state.forecast.slice(0, 5);
   $("forecast-preview").innerHTML = records.length ? records.map((row) => `<div class="forecast-day"><div class="day-date">${escapeHtml(row.date)}</div><div class="day-summary">${escapeHtml(row.summary_forecast || "Forecast unavailable")}</div><div class="day-temp">${escapeHtml(row.min_temp ?? "—")}° – ${escapeHtml(row.max_temp ?? "—")}°C</div></div>`).join("") : `<div class="forecast-loading">${state.connected ? "Forecast unavailable right now." : "Forecast appears when the API server is configured."}</div>`;
   $("forecast-table").innerHTML = records.length ? records.map((row) => `<tr><td>${escapeHtml(row.date || "—")}</td><td>${escapeHtml(row.summary_forecast || "—")}</td><td>${escapeHtml(row.summary_when || "—")}</td><td>${escapeHtml(row.min_temp ?? "—")}°C</td><td>${escapeHtml(row.max_temp ?? "—")}°C</td></tr>`).join("") : '<tr><td colspan="5" class="empty-cell">No forecast records available.</td></tr>';
+  renderTemperatureChart();
+}
+
+function renderTemperatureChart() {
+  const canvas = $("temperature-chart"), empty = $("temperature-chart-empty");
+  if (!canvas || !empty) return;
+
+  const records = state.forecast.slice(0, 7).map((row) => ({
+    date: row.date,
+    min: row.min_temp == null || row.min_temp === "" ? NaN : Number(row.min_temp),
+    max: row.max_temp == null || row.max_temp === "" ? NaN : Number(row.max_temp)
+  })).filter((row) => Number.isFinite(row.min) && Number.isFinite(row.max));
+
+  const rect = canvas.getBoundingClientRect(), ratio = window.devicePixelRatio || 1;
+  canvas.width = Math.max(1, rect.width * ratio);
+  canvas.height = Math.max(1, rect.height * ratio);
+  const ctx = canvas.getContext("2d");
+  ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+  const w = rect.width, h = rect.height, pad = { l: 34, r: 10, t: 14, b: 30 };
+  ctx.clearRect(0, 0, w, h);
+
+  if (!records.length || w < 2) {
+    empty.style.display = "grid";
+    return;
+  }
+  empty.style.display = "none";
+
+  const temperatures = records.flatMap((row) => [row.min, row.max]);
+  const low = Math.floor(Math.min(...temperatures) - 1);
+  const high = Math.ceil(Math.max(...temperatures) + 1);
+  const spread = Math.max(high - low, 1);
+  const plotHeight = h - pad.t - pad.b;
+  const xAt = (index) => pad.l + (w - pad.l - pad.r) * (records.length === 1 ? 0.5 : index / (records.length - 1));
+  const yAt = (value) => pad.t + plotHeight * (high - value) / spread;
+  const minPoints = records.map((row, index) => ({ x: xAt(index), y: yAt(row.min) }));
+  const maxPoints = records.map((row, index) => ({ x: xAt(index), y: yAt(row.max) }));
+
+  ctx.font = "10px DM Sans, sans-serif";
+  ctx.textBaseline = "middle";
+  ctx.textAlign = "right";
+  for (let i = 0; i < 4; i++) {
+    const value = high - spread * i / 3;
+    const y = pad.t + plotHeight * i / 3;
+    ctx.strokeStyle = "#D6E9E9";
+    ctx.setLineDash([3, 5]);
+    ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(w - pad.r, y); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = "#5F777B";
+    ctx.fillText(`${value.toFixed(0)}°`, pad.l - 6, y);
+  }
+
+  ctx.beginPath();
+  minPoints.forEach((point, index) => index ? ctx.lineTo(point.x, point.y) : ctx.moveTo(point.x, point.y));
+  maxPoints.slice().reverse().forEach((point) => ctx.lineTo(point.x, point.y));
+  ctx.closePath();
+  ctx.fillStyle = "rgba(17, 181, 196, 0.12)";
+  ctx.fill();
+
+  for (const [points, color] of [[minPoints, "#007C83"], [maxPoints, "#11B5C4"]]) {
+    ctx.beginPath();
+    points.forEach((point, index) => index ? ctx.lineTo(point.x, point.y) : ctx.moveTo(point.x, point.y));
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    points.forEach((point) => {
+      ctx.beginPath(); ctx.arc(point.x, point.y, 2.5, 0, Math.PI * 2);
+      ctx.fillStyle = color; ctx.fill();
+    });
+  }
+
+  ctx.fillStyle = "#5F777B";
+  ctx.textAlign = "center";
+  records.forEach((row, index) => {
+    const date = new Date(`${row.date}T00:00:00`);
+    const label = Number.isNaN(date.getTime()) ? String(row.date).slice(0, 6) : new Intl.DateTimeFormat("en-MY", { day: "numeric", month: "short" }).format(date);
+    ctx.fillText(label, xAt(index), h - 11);
+  });
 }
 
 function renderAlerts() {
-  const counts = { HIGH: 0, MODERATE: 0, LOW: 0 };
-  const events = state.history.filter((row) => {
-    const a = risk(row.device_risk), b = risk(row.predicted_risk);
-    if (a === "HIGH" || b === "HIGH") { counts.HIGH++; return true; }
-    if (a === "MODERATE" || b === "MODERATE") { counts.MODERATE++; return true; }
-    counts.LOW++; return false;
-  }).reverse().slice(0, 30);
-  $("alert-summary").innerHTML = `<div class="alert-counter"><span>HIGH events in loaded history</span><strong class="risk-high-text">${counts.HIGH}</strong></div><div class="alert-counter"><span>MODERATE events in loaded history</span><strong class="risk-moderate-text">${counts.MODERATE}</strong></div><div class="alert-counter"><span>Current device / ML status</span><strong>${risk(state.latest?.device_risk)} / ${risk(state.latest?.predicted_risk)}</strong></div>`;
-  $("alert-list").innerHTML = events.length ? events.map((row) => {
-    const device = risk(row.device_risk), model = risk(row.predicted_risk);
-    const high = device === "HIGH" || model === "HIGH";
-    return `<div class="event-item"><div class="event-symbol ${high ? "high" : ""}">!</div><div><strong>${high ? "High-risk result" : "Moderate-risk result"} · ${escapeHtml(row.device_id || "sensor")}</strong><small>Device: ${device} · ML demo: ${model} · Water level: ${number(row.water_level)} cm</small></div><div class="event-time">${escapeHtml(formatDate(row.timestamp_MYT))}</div></div>`;
-  }).join("") : '<div class="empty-state">No elevated risk results in the loaded readings.</div>';
+  const latest = state.latest || {};
+  const deviceRisk = risk(latest.device_risk), modelRisk = risk(latest.predicted_risk);
+  const severity = deviceRisk === "HIGH" || modelRisk === "HIGH" ? "high" : deviceRisk === "MODERATE" || modelRisk === "MODERATE" ? "moderate" : deviceRisk === "LOW" || modelRisk === "LOW" ? "low" : "unknown";
+  const elevated = severity === "high" || severity === "moderate";
+  const latestTime = latest.timestamp_MYT ? formatDate(latest.timestamp_MYT) : "No recent reading";
+  const levelText = latest.water_level == null ? "Water level not reported" : `${number(latest.water_level)} cm`;
+  const rate = latest.rate_of_rise == null || latest.rate_of_rise === "" ? NaN : Number(latest.rate_of_rise);
+  const rateText = Number.isFinite(rate) ? `${rate >= 0 ? "+" : ""}${rate.toFixed(2)} cm/min` : "Rate not reported";
+  const rateWarning = Number.isFinite(rate) && rate > 0.02;
+  const rateStatus = !Number.isFinite(rate) ? "Rate data unavailable" : rateWarning ? "Upward trend detected" : rate < -0.02 ? "Water level is falling" : "No upward trend detected";
+  const riskCard = $("alert-risk-card");
+  ["high", "moderate", "low", "unknown"].forEach((tone) => riskCard.classList.remove(`alert-tone-${tone}`));
+  riskCard.classList.add(`alert-tone-${severity}`);
+  $("alert-risk-title").textContent = elevated ? "Elevated Risk Triggered" : severity === "unknown" ? "Risk Status Unavailable" : "No Elevated Risk";
+  $("alert-risk-note").textContent = `Device: ${deviceRisk} · ML: ${modelRisk}`;
+  $("alert-risk-time").textContent = latestTime;
+  $("alert-risk-level").textContent = levelText;
+
+  const rateCard = $("alert-rate-card");
+  rateCard.classList.remove("alert-tone-moderate", "alert-tone-neutral");
+  rateCard.classList.add(rateWarning ? "alert-tone-moderate" : "alert-tone-neutral");
+  $("alert-rate-note").textContent = rateStatus;
+  $("alert-rate-time").textContent = latestTime;
+  $("alert-rate-value").textContent = rateText;
 }
 
 function renderHealth() {
@@ -162,13 +254,24 @@ function renderHealth() {
   const date = latest.timestamp_MYT ? new Date(latest.timestamp_MYT) : null;
   const ageSeconds = date ? (Date.now() - date.getTime()) / 1000 : Infinity;
   const online = state.connected && ageSeconds < 120;
+  const hasMeasurement = latest.water_level != null;
   $("master-status").textContent = online ? "Active · reading recent" : state.connected ? "No recent readings" : "Preview only";
-  $("master-status").classList.toggle("stale", !online);
-  $("sensor-status").textContent = latest.water_level != null ? "Reporting measurements" : "Waiting for data";
-  $("sensor-status").classList.toggle("stale", latest.water_level == null);
+  $("sensor-status").textContent = hasMeasurement ? "Reporting measurements" : "Waiting for data";
+  $("firebase-status").textContent = state.connected ? "Connected" : "Not connected";
   $("master-seen").textContent = date ? `Last packet ${formatRelative(ageSeconds)} ago` : "No recent reading";
   $("sensor-seen").textContent = latest.reading_id ? `Reading ${latest.reading_id}` : "Reading ID not available";
+  setHealthCardTone("master-card", online ? "low" : "unavailable");
+  setHealthCardTone("sensor-card", hasMeasurement ? online ? "low" : "moderate" : "unavailable");
+  setHealthCardTone("gateway-card", state.connected ? "low" : "unavailable");
   $("rssi-value").textContent = latest.rssi == null ? "Not reported" : `${latest.rssi} dBm`;
+  const snr = latest.snr ?? latest.snr_db;
+  $("snr-value").textContent = snr == null ? "Not reported" : `${snr} dB`;
+}
+
+function setHealthCardTone(cardId, tone) {
+  const card = $(cardId);
+  ["high", "moderate", "low", "unavailable", "neutral"].forEach((name) => card.classList.remove(`alert-tone-${name}`));
+  card.classList.add(`alert-tone-${tone}`);
 }
 
 function renderChart() {
@@ -184,14 +287,86 @@ function renderChart() {
   ctx.font = "10px DM Sans, sans-serif"; ctx.textBaseline = "middle";
   for (let i = 0; i < 4; i++) {
     const y = pad.t + (h - pad.t - pad.b) * i / 3;
-    ctx.strokeStyle = "#25344a"; ctx.setLineDash([3, 5]); ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(w - pad.r, y); ctx.stroke(); ctx.setLineDash([]);
-    ctx.fillStyle = "#8091a8"; ctx.textAlign = "right"; ctx.fillText((max - spread * i / 3).toFixed(1), pad.l - 7, y);
+    ctx.strokeStyle = "#D6E9E9"; ctx.setLineDash([3, 5]); ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(w - pad.r, y); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = "#5F777B"; ctx.textAlign = "right"; ctx.fillText((max - spread * i / 3).toFixed(1), pad.l - 7, y);
   }
   const points = nums.map((v, i) => ({ x: pad.l + (w - pad.l - pad.r) * i / (nums.length - 1), y: pad.t + (h - pad.t - pad.b) * (max - v) / spread }));
-  const fill = ctx.createLinearGradient(0, pad.t, 0, h - pad.b); fill.addColorStop(0, "#5a9bff45"); fill.addColorStop(1, "#5a9bff00");
+  const fill = ctx.createLinearGradient(0, pad.t, 0, h - pad.b); fill.addColorStop(0, "rgba(17, 181, 196, 0.14)"); fill.addColorStop(1, "rgba(17, 181, 196, 0)");
   ctx.beginPath(); points.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); ctx.lineTo(points.at(-1).x, h - pad.b); ctx.lineTo(points[0].x, h - pad.b); ctx.closePath(); ctx.fillStyle = fill; ctx.fill();
-  ctx.beginPath(); points.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); ctx.strokeStyle = "#70adff"; ctx.lineWidth = 2; ctx.stroke();
-  points.slice(-1).forEach((p) => { ctx.beginPath(); ctx.arc(p.x, p.y, 3.5, 0, Math.PI * 2); ctx.fillStyle = "#b9d8ff"; ctx.fill(); });
+  ctx.beginPath(); points.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); ctx.strokeStyle = "#11B5C4"; ctx.lineWidth = 2; ctx.stroke();
+  points.slice(-1).forEach((p) => { ctx.beginPath(); ctx.arc(p.x, p.y, 3.5, 0, Math.PI * 2); ctx.fillStyle = "#007C83"; ctx.fill(); });
+}
+
+function renderHistoryCharts() {
+  const cutoff = Date.now() - 7 * 24 * 60 * 60 * 1000;
+  const recent = state.history.filter((row) => {
+    const timestamp = new Date(row.timestamp_MYT).getTime();
+    return Number.isFinite(timestamp) && timestamp >= cutoff;
+  });
+  drawHistoryChart("history-level-chart", "history-level-empty", recent, "water_level");
+  drawHistoryChart("history-rate-chart", "history-rate-empty", recent, "rate_of_rise");
+}
+
+function drawHistoryChart(canvasId, emptyId, rows, field) {
+  const canvas = $(canvasId), empty = $(emptyId);
+  const rect = canvas.getBoundingClientRect(), ratio = window.devicePixelRatio || 1;
+  canvas.width = Math.max(1, Math.round(rect.width * ratio));
+  canvas.height = Math.max(1, Math.round(rect.height * ratio));
+  const ctx = canvas.getContext("2d");
+  ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+  const w = rect.width, h = rect.height, pad = { l: 10, r: 4, t: 8, b: 8 };
+  ctx.clearRect(0, 0, w, h);
+  const values = rows
+    .filter((row) => row[field] != null && row[field] !== "")
+    .map((row) => Number(row[field]))
+    .filter(Number.isFinite);
+  if (values.length < 2 || w < 2 || h < 2) {
+    empty.style.display = "block";
+    return;
+  }
+  empty.style.display = "none";
+
+  const min = Math.min(...values), max = Math.max(...values);
+  const spread = Math.max(max - min, Math.abs(max) * 0.08, 1);
+  for (let i = 0; i < 4; i++) {
+    const y = pad.t + (h - pad.t - pad.b) * i / 3;
+    ctx.beginPath();
+    ctx.setLineDash([2, 4]);
+    ctx.moveTo(pad.l, y);
+    ctx.lineTo(w - pad.r, y);
+    ctx.strokeStyle = "#E7EAEC";
+    ctx.lineWidth = 1;
+    ctx.stroke();
+  }
+  ctx.setLineDash([]);
+
+  const points = values.map((value, index) => ({
+    x: pad.l + (w - pad.l - pad.r) * index / (values.length - 1),
+    y: pad.t + (h - pad.t - pad.b) * (max - value + spread * 0.08) / (spread * 1.16)
+  }));
+  const drawLine = () => {
+    ctx.beginPath();
+    ctx.moveTo(points[0].x, points[0].y);
+    for (let i = 1; i < points.length; i++) {
+      const midX = (points[i - 1].x + points[i].x) / 2;
+      ctx.quadraticCurveTo(points[i - 1].x, points[i - 1].y, midX, (points[i - 1].y + points[i].y) / 2);
+    }
+    const last = points[points.length - 1];
+    ctx.lineTo(last.x, last.y);
+  };
+  const fill = ctx.createLinearGradient(0, pad.t, 0, h - pad.b);
+  fill.addColorStop(0, "rgba(17, 181, 196, 0.18)");
+  fill.addColorStop(1, "rgba(17, 181, 196, 0)");
+  drawLine();
+  ctx.lineTo(points[points.length - 1].x, h - pad.b);
+  ctx.lineTo(points[0].x, h - pad.b);
+  ctx.closePath();
+  ctx.fillStyle = fill;
+  ctx.fill();
+  drawLine();
+  ctx.strokeStyle = "#111827";
+  ctx.lineWidth = 1.6;
+  ctx.stroke();
 }
 
 function exportHistory() {
@@ -202,7 +377,7 @@ function exportHistory() {
 
 function risk(value) { const val = String(value || "UNKNOWN").toUpperCase(); return ["LOW", "MODERATE", "HIGH"].includes(val) ? val : "UNKNOWN"; }
 function riskClass(value) { return value === "HIGH" ? "risk-high" : value === "MODERATE" ? "risk-moderate" : value === "LOW" ? "risk-low" : ""; }
-function riskColor(value) { return value === "HIGH" ? "#ff697c" : value === "MODERATE" ? "#ffc45e" : value === "LOW" ? "#43d69a" : "#8799b0"; }
+function riskColor(value) { return value === "HIGH" ? "#EF4444" : value === "MODERATE" ? "#F59E0B" : value === "LOW" ? "#10B981" : "#64748B"; }
 function riskPill(value) { const val = risk(value); return `<span class="table-risk ${val.toLowerCase()}">${val}</span>`; }
 function number(value) { const n = Number(value); return value == null || !Number.isFinite(n) ? "—" : n.toFixed(2); }
 function formatDate(value) { const d = new Date(value); return Number.isNaN(d.getTime()) ? String(value) : new Intl.DateTimeFormat("en-MY", { timeZone: "Asia/Kuala_Lumpur", dateStyle: "medium", timeStyle: "medium" }).format(d); }
