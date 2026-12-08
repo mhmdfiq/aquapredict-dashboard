@@ -50,7 +50,7 @@
       <section class="overview-outlook" aria-labelledby="overview-outlook-title">
         <div class="overview-section-heading"><h2 id="overview-outlook-title">Rainfall &amp; Prediction</h2><p>Regional weather context and the model’s current risk assessment.</p></div>
         <div class="overview-grid">
-          <article class="panel forecast-strip"><div class="panel-heading"><div><h3>Regional Weather Forecast</h3><p>Gombak forecast from MET Malaysia</p></div><button class="text-button" data-open-view="forecast">Full forecast →</button></div><div class="forecast-preview" id="forecast-preview"><div class="forecast-loading">Loading forecast…</div></div><div class="small-note">This regional forecast is not specific to the monitoring site and does not include rainfall totals.</div></article>
+          <article class="panel forecast-strip"><div class="panel-heading"><div><h3>Regional Weather Forecast</h3><p>Rawang, Selangor forecast from OpenWeather</p></div><button class="text-button" data-open-view="forecast">Full forecast →</button></div><div class="forecast-preview" id="forecast-preview"><div class="forecast-loading">Loading forecast…</div></div><div class="small-note">Regional forecast for Rawang, Selangor; it may not match conditions at the sensor site.</div></article>
           <article class="panel summary-panel"><div class="panel-heading"><div><h3>Current Risk Assessment</h3><p>Device alert and separate demo model output</p></div><span class="shield">✓</span></div><div class="assessment-row"><span class="assessment-dot" id="device-dot"></span><div><small>LOCAL DEVICE WARNING</small><strong id="device-assessment">Waiting for data</strong></div></div><div class="assessment-row"><span class="assessment-dot purple-dot"></span><div><small>ML MODEL PREDICTION</small><strong id="model-assessment">Waiting for data</strong></div></div><div class="note-box">The device warning uses ESP32 thresholds. The ML result is a separate demo prediction.</div><div class="panel-link" data-open-view="alerts">View risk &amp; alerts <span>→</span></div></article>
         </div>
       </section>
@@ -66,7 +66,7 @@
       <div class="forecast-chart-grid">
         <article class="panel forecast-chart-panel">
           <div class="panel-heading"><div><h3>Rain Forecast</h3><p>Rainfall (mm)</p></div><span class="chart-period">HOURLY</span></div>
-          <div class="forecast-chart-empty" id="rain-chart-empty">Hourly rainfall values are not included in the current regional forecast feed.</div>
+          <div class="forecast-chart-empty" id="rain-chart-empty">Rainfall amounts are not currently shown.</div>
           <div class="chart-axis-caption">Hour</div>
         </article>
         <article class="panel forecast-chart-panel">
@@ -189,7 +189,7 @@
       </div>
       <div class="history-meta"><span id="history-total">0 records</span></div>
     </section>
-    <footer class="footer"><span>AquaPredict · Final Year Project prototype</span><span>Regional forecast and demo ML outputs are informational.</span><div class="sidebar-bottom"><span class="live-pulse"></span><span id="connection-label">Checking connection</span></div></footer>
+    <footer class="footer"><span>AquaPredict · Final Year Project prototype</span><span>OpenWeather regional forecast and demo ML outputs are informational.</span><div class="sidebar-bottom"><span class="live-pulse"></span><span id="connection-label">Checking connection</span></div></footer>
   </main>
 </body>
 </html>

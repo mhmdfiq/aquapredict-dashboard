@@ -8,6 +8,8 @@ from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlparse
 from urllib.request import Request, urlopen
+from datetime import datetime, timezone
+from urllib.parse import urlencode
 
 BASE_DIR = Path(__file__).resolve().parent
 _firebase_db = None
@@ -36,14 +38,83 @@ def firebase_db():
     except Exception as error:
         _firebase_error = f"Firebase initialization failed: {error}"
         raise RuntimeError(_firebase_error) from error
-
-
+    
 def get_forecast():
-    url = "https://api.data.gov.my/weather/forecast?contains=Gombak%40location__location_name&limit=5"
-    request = Request(url, headers={"Accept": "application/json", "User-Agent": "AquaPredict-FYP/1.0"})
+    api_key = os.environ.get("OPENWEATHER_API_KEY")
+    if not api_key:
+        raise ValueError("OPENWEATHER_API_KEY is not configured.")
+
+    query = urlencode({
+        "q": "Rawang,MY",
+        "units": "metric",
+        "appid": api_key,
+    })
+    url = f"https://api.openweathermap.org/data/2.5/forecast?{query}"
+    request = Request(
+        url,
+        headers={
+            "Accept": "application/json",
+            "User-Agent": "AquaPredict-FYP/1.0",
+        },
+    )
+
     with urlopen(request, timeout=12) as response:
         payload = json.loads(response.read().decode("utf-8"))
-    return payload if isinstance(payload, list) else []
+
+    forecasts = payload.get("list") if isinstance(payload, dict) else None
+    if not isinstance(forecasts, list):
+        raise ValueError("OpenWeather returned an unexpected forecast response.")
+
+    timezone_offset = int(payload.get("city", {}).get("timezone", 0))
+    days = {}
+
+    for item in forecasts:
+        timestamp = item.get("dt")
+        if timestamp is None:
+            continue
+
+        date = datetime.fromtimestamp(
+            int(timestamp) + timezone_offset,
+            tz=timezone.utc,
+        ).strftime("%Y-%m-%d")
+
+        main = item.get("main") or {}
+        try:
+            min_temp = float(main["temp_min"])
+            max_temp = float(main["temp_max"])
+        except (KeyError, TypeError, ValueError):
+            continue
+
+        weather = item.get("weather") or [{}]
+        description = weather[0].get("description", "Forecast unavailable")
+
+        day = days.setdefault(
+            date,
+            {"min_temps": [], "max_temps": [], "descriptions": []},
+        )
+        day["min_temps"].append(min_temp)
+        day["max_temps"].append(max_temp)
+        day["descriptions"].append(description)
+
+    records = []
+    for date in sorted(days)[:5]:
+        day = days[date]
+        descriptions = day["descriptions"]
+        summary = max(
+            dict.fromkeys(descriptions),
+            key=descriptions.count,
+            default="Forecast unavailable",
+        )
+
+        records.append({
+            "date": date,
+            "summary_forecast": summary,
+            "summary_when": "Daily summary",
+            "min_temp": round(min(day["min_temps"]), 1),
+            "max_temp": round(max(day["max_temps"]), 1),
+        })
+
+    return records
 
 
 class DashboardHandler(SimpleHTTPRequestHandler):
