@@ -2024,7 +2024,7 @@ td {
 .weather-current {
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: flex-start;
   text-align: center;
   padding: 4px 10px 0;
 }
@@ -2039,6 +2039,7 @@ td {
   align-self: stretch;
   margin-top: 7px;
   padding: 10px 13px;
+  border: 1px solid #D6DEE1;
   border-radius: 6px;
   color: #334155;
   font-size: 14px;
