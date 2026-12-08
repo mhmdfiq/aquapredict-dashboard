@@ -142,6 +142,18 @@ function renderHistory() {
 function renderForecast() {
   const records = state.forecast.slice(0, 5);
   $("forecast-preview").innerHTML = records.length ? records.map((row) => `<div class="forecast-day"><div class="day-date">${escapeHtml(row.date)}</div><div class="day-summary">${escapeHtml(row.summary_forecast || "Forecast unavailable")}</div><div class="day-temp">${escapeHtml(row.min_temp ?? "—")}° – ${escapeHtml(row.max_temp ?? "—")}°C</div></div>`).join("") : `<div class="forecast-loading">${state.connected ? "Forecast unavailable right now." : "Forecast appears when the API server is configured."}</div>`;
+    const fullList = $("forecast-full-list");
+  if (fullList) {
+    fullList.innerHTML = state.forecast.length
+      ? state.forecast.map((row) => `
+          <div class="forecast-day">
+            <div class="day-date">${escapeHtml(row.date)}</div>
+            <div class="day-summary">${escapeHtml(row.summary_forecast || "Forecast unavailable")}</div>
+            <div class="day-temp">${escapeHtml(row.min_temp ?? "-")}°C - ${escapeHtml(row.max_temp ?? "-")}°C</div>
+          </div>
+        `).join("")
+      : `<div class="forecast-loading">No forecast records available.</div>`;
+  }
   $("forecast-table").innerHTML = records.length ? records.map((row) => `<tr><td>${escapeHtml(row.date || "—")}</td><td>${escapeHtml(row.summary_forecast || "—")}</td><td>${escapeHtml(row.summary_when || "—")}</td><td>${escapeHtml(row.min_temp ?? "—")}°C</td><td>${escapeHtml(row.max_temp ?? "—")}°C</td></tr>`).join("") : '<tr><td colspan="5" class="empty-cell">No forecast records available.</td></tr>';
   renderTemperatureChart();
 }
