@@ -61,19 +61,9 @@
       <div class="forecast-page-head">
         <h2>Weather Forecast</h2>
         <p>Upcoming precipitation and temperature context for hydrology risk.</p>
-        <a class="forecast-cta" href="#forecast-api-list">View full forecast</a>
+        <button class="forecast-cta" type="button" data-open-view="weather-detail">View full forecast</button>
       </div>
-      <article class="panel forecast-chart-panel" id="forecast-api-list">
-        <div class="panel-heading">
-          <div>
-            <h3>5-Day Forecast</h3>
-            <p>OpenWeather daily summary for Rawang, Selangor</p>
-          </div>
-        </div>
-        <div id="forecast-full-list" class="forecast-preview">
-          <div class="forecast-loading">Loading forecast...</div>
-        </div>
-      </article>
+
       <div class="forecast-chart-grid">
         <article class="panel forecast-chart-panel">
           <div class="panel-heading"><div><h3>Rain Forecast</h3><p>Rainfall (mm)</p></div><span class="chart-period">HOURLY</span></div>
@@ -86,6 +76,32 @@
           <div class="forecast-chart-footer"><span><i class="forecast-legend-min"></i>Minimum</span><span><i class="forecast-legend-max"></i>Maximum</span></div>
         </article>
       </div>
+    </section>
+
+    <section class="view" id="view-weather-detail">
+      <div class="weather-detail-head">
+        <button class="weather-back-button" type="button" data-open-view="forecast">← Back to forecast</button>
+        <div><h2>Full Weather Forecast</h2><p>Current conditions and the upcoming daily outlook for Rawang, Selangor.</p></div>
+        <span class="weather-location" id="weather-location">Rawang, Selangor</span>
+      </div>
+      <article class="weather-detail-card">
+        <section class="weather-current" aria-label="Current weather">
+          <label for="weather-city">Your city</label>
+          <div class="weather-city" id="weather-city">Rawang, Selangor</div>
+          <div class="weather-now-time" id="weather-now-time">Current conditions</div>
+          <div class="weather-current-main"><span class="weather-condition-icon" id="weather-icon" aria-hidden="true">☁</span><strong><span id="weather-temperature">—</span><small>°C</small></strong></div>
+          <div class="weather-condition" id="weather-condition">Loading current weather…</div>
+          <div class="weather-current-stats">
+            <div><span>Humidity</span><strong><span id="current-weather-humidity">—</span>%</strong></div>
+            <div><span>Wind speed</span><strong><span id="current-weather-wind">—</span> km/h</strong></div>
+          </div>
+        </section>
+        <section class="weather-outlook" aria-label="Daily forecast">
+          <div class="weather-chart-heading"><span>Temperature</span><strong><span id="weather-chart-temperature">—</span>°C</strong></div>
+          <div class="weather-chart-wrap"><canvas id="detailed-temp-chart" aria-label="Temperature forecast chart"></canvas><div class="weather-chart-empty" id="detailed-temp-empty">Forecast chart will appear when forecast data is available.</div></div>
+          <div class="weather-day-list" id="weather-day-list"><div class="forecast-loading">Loading forecast…</div></div>
+        </section>
+      </article>
     </section>
 
     <section class="view" id="view-alerts">

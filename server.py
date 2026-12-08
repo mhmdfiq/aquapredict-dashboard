@@ -90,10 +90,16 @@ def get_forecast():
 
         day = days.setdefault(
             date,
-            {"min_temps": [], "max_temps": [], "descriptions": []},
+            {"min_temps": [], "max_temps": [], "humidities": [], "descriptions": []},
         )
         day["min_temps"].append(min_temp)
         day["max_temps"].append(max_temp)
+        humidity = main.get("humidity")
+        if humidity is not None:
+            try:
+                day["humidities"].append(float(humidity))
+            except (TypeError, ValueError):
+                pass
         day["descriptions"].append(description)
 
     records = []
@@ -112,6 +118,7 @@ def get_forecast():
             "summary_when": "Daily summary",
             "min_temp": round(min(day["min_temps"]), 1),
             "max_temp": round(max(day["max_temps"]), 1),
+            "humidity": round(sum(day["humidities"]) / len(day["humidities"])) if day["humidities"] else None,
         })
 
     return records
@@ -197,6 +204,13 @@ class DashboardHandler(SimpleHTTPRequestHandler):
             except Exception as error:
                 self.send_json(503, {"error": str(error)})
             return
+        if path == "/api/current-weather":
+            try:
+                self.send_json(200, get_current_weather())
+            except (HTTPError, URLError, TimeoutError, ValueError) as error:
+                self.send_json(502, {"error": f"Current weather is temporarily unavailable: {error}"})
+            return
+        
         if path == "/api/forecast":
             try:
                 self.send_json(200, get_forecast())
