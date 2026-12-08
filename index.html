@@ -61,8 +61,19 @@
       <div class="forecast-page-head">
         <h2>Weather Forecast</h2>
         <p>Upcoming precipitation and temperature context for hydrology risk.</p>
-        <a class="forecast-cta" href="https://www.met.gov.my/forecast/weather/district/Ds055/" target="_blank">View full forecast</a>
+        <a class="forecast-cta" href="#forecast-api-list">View full forecast</a>
       </div>
+      <article class="panel forecast-chart-panel" id="forecast-api-list">
+        <div class="panel-heading">
+          <div>
+            <h3>5-Day Forecast</h3>
+            <p>OpenWeather daily summary for Rawang, Selangor</p>
+          </div>
+        </div>
+        <div id="forecast-full-list" class="forecast-preview">
+          <div class="forecast-loading">Loading forecast...</div>
+        </div>
+      </article>
       <div class="forecast-chart-grid">
         <article class="panel forecast-chart-panel">
           <div class="panel-heading"><div><h3>Rain Forecast</h3><p>Rainfall (mm)</p></div><span class="chart-period">HOURLY</span></div>
