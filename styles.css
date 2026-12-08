@@ -5,21 +5,21 @@
    ========================================================================== */
 :root {
   font-family: 'DM Sans', sans-serif;
-  color: #e8eef8;
-  background: #0b1220;
+  color: #18382E;
+  background: #F2F6F2;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
 
-  --muted: #8b9ab0;
-  --line: #202c40;
-  --panel: #111b2b;
-  --panel2: #0e1827;
-  --blue: #5a9bff;
-  --cyan: #55d4e8;
-  --green: #43d69a;
-  --yellow: #ffc45e;
-  --red: #ff697c;
-  --purple: #ad8aff;
+  --muted: #586E63;
+  --line: #D8E5DD;
+  --panel: #FFFFFF;
+  --panel2: #F2F6F2;
+  --blue: #0284C7;
+  --cyan: #0F766E;
+  --green: #2F855A;
+  --yellow: #F59E0B;
+  --red: #EF4444;
+  --purple: #7C3AED;
 }
 
 * {
@@ -48,7 +48,7 @@ body {
   z-index: 10;
 }
 
-.nav_container {
+.nav-container {
   max-width: 1700px;
   margin: 0 auto;
   display: flex;
@@ -760,6 +760,11 @@ body {
   color: #79adff;
   font-size: 11px;
   cursor: pointer;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-family: inherit;
+  text-align: left;
 }
 
 /* ==========================================================================
@@ -1190,7 +1195,7 @@ tbody tr:hover {
     padding: 12px 18px;
   }
 
-  .nav_container {
+  .nav-container {
     gap: 12px;
   }
 
@@ -1231,7 +1236,7 @@ tbody tr:hover {
     grid-template-columns: 1fr;
   }
 
-  .nav_container {
+  .nav-container {
     flex-wrap: wrap;
   }
 
@@ -1262,7 +1267,7 @@ tbody tr:hover {
     padding: 12px 14px;
   }
 
-  .nav_container {
+  .nav-container {
     align-items: stretch;
     flex-direction: column;
     gap: 10px;
@@ -1419,22 +1424,7 @@ tbody tr:hover {
   }
 }
 
-/* Forest and waterfall theme */
-:root {
-  color: #18382E;
-  background: #F2F6F2;
-  --muted: #586E63;
-  --line: #D8E5DD;
-  --panel: #FFFFFF;
-  --panel2: #F2F6F2;
-  --blue: #0284C7;
-  --cyan: #0F766E;
-  --green: #2F855A;
-  --yellow: #F59E0B;
-  --red: #EF4444;
-  --purple: #7C3AED;
-}
-
+/* Theme overrides: forest palette */
 body,
 .main {
   color: #18382E;

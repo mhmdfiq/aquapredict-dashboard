@@ -4,6 +4,14 @@ This is a separate HTML/CSS/JavaScript dashboard prototype based on the FYP wire
 
 The project mirror did not contain the active `FYP-Water-Surge` application files, so this prototype is not yet merged into or wired into the Streamlit project.
 
+## Project files
+
+- `index.html` contains the dashboard shell and its page sections.
+- `styles.css` contains the shared layout, components, page styles, and responsive rules.
+- `app.js` handles navigation, API requests, rendering, charts, and history export.
+- `server.py` serves the dashboard and provides the Firebase and OpenWeather API routes.
+- `requirements.txt` and `render.yaml` define the Python dependency and Render deployment setup.
+
 ## Run locally on Ubuntu
 
 Copy this folder into the Ubuntu project's `desktop-dashboard` directory, then from that directory run:

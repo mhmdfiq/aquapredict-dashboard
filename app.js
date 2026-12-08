@@ -1,27 +1,55 @@
+/* Configuration and application state */
+const API = {
+  latest: "/api/latest",
+  history: "/api/history",
+  forecast: "/api/forecast",
+  currentWeather: "/api/current-weather"
+};
+const REFRESH_INTERVAL_MS = 30000;
 const demo = {
   latest: {
-    device_id: "master-esp32-01", reading_id: "demo-preview-reading", timestamp_MYT: new Date().toISOString(),
-    water_level: 6.35, rate_of_rise: 2.1, device_risk: "MODERATE", predicted_risk: "LOW", rssi: -20, snr: 7.5
-  },
-  history: [], forecast: []
+    device_id: "master-esp32-01",
+    reading_id: "demo-preview-reading",
+    timestamp_MYT: new Date().toISOString(),
+    water_level: 6.35,
+    rate_of_rise: 2.1,
+    device_risk: "MODERATE",
+    predicted_risk: "LOW",
+    rssi: -20,
+    snr: 7.5
+  }
 };
-let state = { latest: null, history: [], forecast: [], connected: false };
-let currentWeather = null;
-const titles = { overview: "Overview", forecast: "Forecast", alerts: "Risk & Alerts", health: "Network Health", history: "History" };
-titles["weather-detail"] = "Full Forecast";
+const state = {
+  latest: null,
+  history: [],
+  forecast: [],
+  currentWeather: null,
+  connected: false
+};
+const titles = {
+  overview: "Overview",
+  forecast: "Forecast",
+  "weather-detail": "Full Forecast",
+  alerts: "Risk & Alerts",
+  health: "Network Health",
+  history: "History"
+};
 const $ = (id) => document.getElementById(id);
 
-document.querySelectorAll(".nav-link").forEach((button) => button.addEventListener("click", () => showView(button.dataset.view)));
-document.querySelectorAll("[data-open-view]").forEach((button) => button.addEventListener("click", () => showView(button.dataset.openView)));
-$("refresh-button").addEventListener("click", loadDashboard);
-$("forecast-refresh")?.addEventListener("click", loadForecast);
-$("export-history").addEventListener("click", exportHistory);
-window.addEventListener("resize", () => { renderChart(); renderHistoryCharts(); renderTemperatureChart(); renderDetailedTemperatureChart(); });
-
+/* Navigation and API access */
 function showView(name) {
-  document.querySelectorAll(".nav-link").forEach((button) => button.classList.toggle("active", button.dataset.view === name));
-  document.querySelectorAll(".view").forEach((section) => section.classList.toggle("active", section.id === `view-${name}`));
-  $("page-title").textContent = titles[name] || "Overview";
+  const activeNavigationView = name === "weather-detail" ? "forecast" : name;
+  document.querySelectorAll(".nav-link").forEach((button) => {
+    const isActive = button.dataset.view === activeNavigationView;
+    button.classList.toggle("active", isActive);
+    if (isActive) button.setAttribute("aria-current", "page");
+    else button.removeAttribute("aria-current");
+  });
+  document.querySelectorAll(".view").forEach((section) => {
+    section.classList.toggle("active", section.id === "view-" + name);
+  });
+  $("page-title").textContent = titles[name] || titles.overview;
+
   if (name === "forecast") renderTemperatureChart();
   if (name === "weather-detail") {
     loadCurrentWeather();
@@ -34,7 +62,11 @@ async function getJson(path, timeoutMs = 12000) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    const response = await fetch(path, { headers: { Accept: "application/json" }, cache: "no-store", signal: controller.signal });
+    const response = await fetch(path, {
+      headers: { Accept: "application/json" },
+      cache: "no-store",
+      signal: controller.signal
+    });
     if (!response.ok) {
       const body = await response.json().catch(() => ({}));
       throw new Error(body.error || `${response.status} ${response.statusText}`);
@@ -48,6 +80,7 @@ async function getJson(path, timeoutMs = 12000) {
   }
 }
 
+/* Data loading and normalization */
 async function loadDashboard() {
   $("data-mode").textContent = "Connecting…";
   $("data-mode").className = "data-badge";
@@ -56,17 +89,17 @@ async function loadDashboard() {
   loadHistory();
   loadForecast();
   try {
-    const latest = await getJson("/api/latest");
+    const latest = await getJson(API.latest);
     if (!latest || typeof latest !== "object") throw new Error("Firebase returned no latest reading.");
     state.latest = latest;
     state.connected = true;
 
     setConnection("Firebase connected", "connected");
     $("firebase-status").textContent = "Connected";
-        renderLatest();
+    renderLatest();
     renderHealth();
   } catch (error) {
-    state.latest = demo.latest;
+    state.latest = { ...demo.latest };
     state.connected = false;
     setConnection("Preview mode", "demo");
     $("firebase-status").textContent = "Not connected";
@@ -78,20 +111,19 @@ async function loadDashboard() {
 
 async function loadHistory() {
   try {
-    state.history = normalizeHistory(await getJson("/api/history"));
+    state.history = normalizeHistory(await getJson(API.history));
   } catch (error) {
     state.history = [];
     $("history-description").textContent = `History unavailable: ${error.message}`;
   }
   renderHistory();
   renderChart();
-  renderHistoryCharts();
   renderAlerts();
 }
 
 async function loadForecast() {
   try {
-    state.forecast = normalizeForecast(await getJson("/api/forecast", 15000));
+    state.forecast = normalizeForecast(await getJson(API.forecast, 15000));
   } catch (error) {
     state.forecast = [];
     $("forecast-preview").dataset.error = error.message;
@@ -104,10 +136,10 @@ async function loadCurrentWeather() {
   const condition = $("weather-condition");
   if (condition) condition.textContent = "Loading current weather…";
   try {
-    currentWeather = await getJson("/api/current-weather", 12000);
+    state.currentWeather = await getJson(API.currentWeather, 12000);
     renderWeatherDetail();
   } catch (error) {
-    currentWeather = null;
+    state.currentWeather = null;
     if (condition) condition.textContent = "Current weather is temporarily unavailable.";
     renderWeatherDetail();
   }
@@ -121,73 +153,101 @@ function setConnection(label, mode) {
 }
 
 function normalizeHistory(input) {
-  const rows = Array.isArray(input) ? input : Object.entries(input || {}).map(([key, row]) => ({ ...row, reading_id: row.reading_id || key }));
-  return rows.filter((row) => row && row.timestamp_MYT).sort((a, b) => new Date(a.timestamp_MYT) - new Date(b.timestamp_MYT));
+  const rows = Array.isArray(input)
+    ? input
+    : Object.entries(input || {}).map(([key, row]) => ({
+        ...row,
+        reading_id: row.reading_id || key
+      }));
+
+  return rows
+    .filter((row) => row && row.timestamp_MYT)
+    .sort((a, b) => new Date(a.timestamp_MYT) - new Date(b.timestamp_MYT));
 }
 
 function normalizeForecast(input) {
   return (Array.isArray(input) ? input : []).filter((row) => row && row.date);
 }
 
-function renderAll() {
-  renderLatest(); renderHistory(); renderChart(); renderForecast(); renderAlerts(); renderHealth();
+function forecastUnavailableMessage() {
+  return state.connected
+    ? "Forecast unavailable right now."
+    : "Forecast appears when the API server is configured.";
 }
 
+/* Dashboard panels */
 function renderLatest() {
   const latest = state.latest || {};
   $("water-level").textContent = number(latest.water_level);
   $("rate-rise").textContent = number(latest.rate_of_rise);
   const deviceRisk = risk(latest.device_risk);
   const predictedRisk = risk(latest.predicted_risk);
-  const deviceEl = $("device-risk"), predictedEl = $("predicted-risk");
-  deviceEl.textContent = deviceRisk; predictedEl.textContent = predictedRisk;
+  const deviceEl = $("device-risk");
+  const predictedEl = $("predicted-risk");
+  deviceEl.textContent = deviceRisk;
+  predictedEl.textContent = predictedRisk;
   deviceEl.closest(".metric-card").className = `metric-card ${riskClass(deviceRisk)}`;
   predictedEl.closest(".metric-card").className = `metric-card ${riskClass(predictedRisk)}`;
   $("device-assessment").textContent = deviceRisk === "UNKNOWN" ? "Not included in reading" : deviceRisk;
-  $("model-assessment").textContent = predictedRisk === "UNKNOWN" ? "Not included in reading" : `${predictedRisk} · demo prediction`;
+  $("model-assessment").textContent = predictedRisk === "UNKNOWN"
+    ? "Not included in reading"
+    : `${predictedRisk} · demo prediction`;
   $("device-dot").style.background = riskColor(deviceRisk);
-  $("rise-trend").textContent = Number(latest.rate_of_rise) > 0.02 ? "Rising" : Number(latest.rate_of_rise) < -0.02 ? "Falling" : "Stable";
+  const rate = Number(latest.rate_of_rise);
+  $("rise-trend").textContent = rate > 0.02 ? "Rising" : rate < -0.02 ? "Falling" : "Stable";
   $("last-updated").textContent = latest.timestamp_MYT ? formatDate(latest.timestamp_MYT) : "No timestamp";
   renderAlerts();
 }
 
 function renderHistory() {
-  const rows = state.history.slice().reverse();
+  const recordCount = state.history.length;
   $("history-count").textContent = `${state.history.length} readings`;
-  $("history-total").textContent = `${rows.length} records`;
-  $("history-description").textContent = rows.length ? `Showing ${rows.length} saved readings` : state.connected ? "No readings are stored yet." : "No live history loaded in preview mode";
+  $("history-total").textContent = `${recordCount} records`;
+  $("history-description").textContent = recordCount
+    ? `Showing ${recordCount} saved readings`
+    : state.connected
+      ? "No readings are stored yet."
+      : "No live history loaded in preview mode";
   renderHistoryCharts();
 }
 
 function renderForecast() {
   const records = state.forecast.slice(0, 5);
   const preview = $("forecast-preview");
-  if (preview) preview.innerHTML = records.length ? records.map((row) => `<div class="forecast-day"><div class="day-date">${escapeHtml(row.date)}</div><div class="day-summary">${escapeHtml(row.summary_forecast || "Forecast unavailable")}</div><div class="day-temp">${escapeHtml(row.min_temp ?? "—")}° – ${escapeHtml(row.max_temp ?? "—")}°C</div></div>`).join("") : `<div class="forecast-loading">${state.connected ? "Forecast unavailable right now." : "Forecast appears when the API server is configured."}</div>`;
-  const fullList = $("forecast-full-list");
-  if (fullList) {
-    fullList.innerHTML = state.forecast.length
-      ? state.forecast.map((row) => `
-          <div class="forecast-day">
-            <div class="day-date">${escapeHtml(row.date)}</div>
-            <div class="day-summary">${escapeHtml(row.summary_forecast || "Forecast unavailable")}</div>
-            <div class="day-temp">${escapeHtml(row.min_temp ?? "-")}°C - ${escapeHtml(row.max_temp ?? "-")}°C</div>
-          </div>
-        `).join("")
-      : `<div class="forecast-loading">No forecast records available.</div>`;
+  if (preview) {
+    preview.innerHTML = records.length
+      ? records.map((row) => [
+          '<div class="forecast-day">',
+          '<div class="day-date">', escapeHtml(row.date), "</div>",
+          '<div class="day-summary">', escapeHtml(row.summary_forecast || "Forecast unavailable"), "</div>",
+          '<div class="day-temp">', escapeHtml(row.min_temp ?? "—"),
+          "° – ", escapeHtml(row.max_temp ?? "—"), "°C</div>",
+          "</div>"
+        ].join("")).join("")
+      : `<div class="forecast-loading">${forecastUnavailableMessage()}</div>`;
   }
-  const table = $("forecast-table");
-  if (table) table.innerHTML = records.length ? records.map((row) => `<tr><td>${escapeHtml(row.date || "—")}</td><td>${escapeHtml(row.summary_forecast || "—")}</td><td>${escapeHtml(row.summary_when || "—")}</td><td>${escapeHtml(row.min_temp ?? "—")}°C</td><td>${escapeHtml(row.max_temp ?? "—")}°C</td></tr>`).join("") : '<tr><td colspan="5" class="empty-cell">No forecast records available.</td></tr>';
   renderTemperatureChart();
 }
 
+/* Full forecast detail */
 function renderWeatherDetail() {
-  const current = currentWeather || {};
+  const current = state.currentWeather || {};
   const location = current.location || "Rawang, Selangor";
-  const city = $("weather-city"), locationLabel = $("weather-location");
+  const city = $("weather-city");
+  const locationLabel = $("weather-location");
   if (city) city.textContent = location;
   if (locationLabel) locationLabel.textContent = location;
+
   const timestamp = $("weather-now-time");
-  if (timestamp) timestamp.textContent = new Intl.DateTimeFormat("en-MY", { hour: "numeric", minute: "2-digit", weekday: "short", month: "short", day: "numeric" }).format(new Date());
+  if (timestamp) {
+    timestamp.textContent = new Intl.DateTimeFormat("en-MY", {
+      hour: "numeric",
+      minute: "2-digit",
+      weekday: "short",
+      month: "short",
+      day: "numeric"
+    }).format(new Date());
+  }
   if ($("weather-temperature")) $("weather-temperature").textContent = current.temperature ?? "—";
   if ($("weather-chart-temperature")) $("weather-chart-temperature").textContent = current.temperature ?? "—";
   if ($("current-weather-humidity")) $("current-weather-humidity").textContent = current.humidity ?? "—";
@@ -196,20 +256,32 @@ function renderWeatherDetail() {
   if ($("weather-icon")) $("weather-icon").textContent = weatherSymbol(current.description);
 
   const dayList = $("weather-day-list");
-  if (dayList) dayList.innerHTML = state.forecast.length ? state.forecast.map((row, index) => `
-    <article class="weather-day${index === 0 ? " is-today" : ""}">
-      <strong>${escapeHtml(formatForecastDate(row.date, index))}</strong>
-      <span class="weather-day-icon" aria-hidden="true">${weatherSymbol(row.summary_forecast)}</span>
-      <span class="weather-day-summary">${escapeHtml(row.summary_forecast || "Forecast unavailable")}</span>
-      <span class="weather-day-humidity">Humidity ${escapeHtml(row.humidity ?? "—")}%</span>
-      <span class="weather-day-temperatures">${escapeHtml(row.min_temp ?? "—")}° / ${escapeHtml(row.max_temp ?? "—")}°C</span>
-    </article>`).join("") : `<div class="forecast-loading">${state.connected ? "Forecast unavailable right now." : "Forecast appears when the API server is configured."}</div>`;
+  if (dayList) {
+    dayList.innerHTML = state.forecast.length
+      ? state.forecast.map((row, index) => [
+          '<article class="weather-day', index === 0 ? " is-today" : "", '">',
+          "<strong>", escapeHtml(formatForecastDate(row.date, index)), "</strong>",
+          '<span class="weather-day-icon" aria-hidden="true">', weatherSymbol(row.summary_forecast), "</span>",
+          '<span class="weather-day-summary">', escapeHtml(row.summary_forecast || "Forecast unavailable"), "</span>",
+          '<span class="weather-day-humidity">Humidity ', escapeHtml(row.humidity ?? "—"), "%</span>",
+          '<span class="weather-day-temperatures">', escapeHtml(row.min_temp ?? "—"),
+          "° / ", escapeHtml(row.max_temp ?? "—"), "°C</span>",
+          "</article>"
+        ].join("")).join("")
+      : `<div class="forecast-loading">${forecastUnavailableMessage()}</div>`;
+  }
   renderDetailedTemperatureChart();
 }
 
 function formatForecastDate(value, index) {
   const date = new Date(`${value}T00:00:00`);
-  if (!Number.isNaN(date.getTime())) return new Intl.DateTimeFormat("en-MY", { weekday: "short", month: "short", day: "numeric" }).format(date);
+  if (!Number.isNaN(date.getTime())) {
+    return new Intl.DateTimeFormat("en-MY", {
+      weekday: "short",
+      month: "short",
+      day: "numeric"
+    }).format(date);
+  }
   return index === 0 ? "Today" : String(value || `Day ${index + 1}`);
 }
 
@@ -223,23 +295,70 @@ function weatherSymbol(description) {
 }
 
 function renderDetailedTemperatureChart() {
-  const canvas = $("detailed-temp-chart"), empty = $("detailed-temp-empty");
+  const canvas = $("detailed-temp-chart");
+  const empty = $("detailed-temp-empty");
   if (!canvas || !empty) return;
-  const records = state.forecast.filter((row) => row.max_temp != null && row.max_temp !== "" && Number.isFinite(Number(row.max_temp)));
-  const rect = canvas.getBoundingClientRect(), ratio = window.devicePixelRatio || 1;
-  canvas.width = Math.max(1, rect.width * ratio); canvas.height = Math.max(1, rect.height * ratio);
-  const ctx = canvas.getContext("2d"); ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-  const w = rect.width, h = rect.height, pad = { l: 8, r: 8, t: 12, b: 22 };
+  const records = state.forecast.filter((row) => (
+    row.max_temp != null &&
+    row.max_temp !== "" &&
+    Number.isFinite(Number(row.max_temp))
+  ));
+  const rect = canvas.getBoundingClientRect();
+  const ratio = window.devicePixelRatio || 1;
+  canvas.width = Math.max(1, rect.width * ratio);
+  canvas.height = Math.max(1, rect.height * ratio);
+
+  const ctx = canvas.getContext("2d");
+  ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+  const w = rect.width;
+  const h = rect.height;
+  const pad = { l: 8, r: 8, t: 12, b: 22 };
   ctx.clearRect(0, 0, w, h);
-  if (!records.length || w < 2) { empty.style.display = "grid"; return; }
+  if (!records.length || w < 2) {
+    empty.style.display = "grid";
+    return;
+  }
   empty.style.display = "none";
+
   const values = records.map((row) => Number(row.max_temp));
-  const low = Math.min(...values) - 1, high = Math.max(...values) + 1, spread = Math.max(high - low, 1);
-  const points = values.map((value, index) => ({ x: pad.l + (w - pad.l - pad.r) * (records.length === 1 ? 0.5 : index / (records.length - 1)), y: pad.t + (h - pad.t - pad.b) * (high - value) / spread }));
-  ctx.beginPath(); ctx.moveTo(points[0].x, h - pad.b); points.forEach((point) => ctx.lineTo(point.x, point.y)); ctx.lineTo(points.at(-1).x, h - pad.b); ctx.closePath();
-  ctx.fillStyle = "rgba(79, 145, 245, 0.10)"; ctx.fill();
-  ctx.beginPath(); points.forEach((point, index) => index ? ctx.lineTo(point.x, point.y) : ctx.moveTo(point.x, point.y)); ctx.strokeStyle = "#4F91F5"; ctx.lineWidth = 2; ctx.stroke();
-  points.forEach((point, index) => { ctx.beginPath(); ctx.arc(point.x, point.y, 4, 0, Math.PI * 2); ctx.fillStyle = "#4F91F5"; ctx.fill(); ctx.fillStyle = "#5F6368"; ctx.font = "10px DM Sans, sans-serif"; ctx.textAlign = "center"; ctx.fillText(formatForecastDate(records[index].date, index).split(",")[0], point.x, h - 7); });
+  const low = Math.min(...values) - 1;
+  const high = Math.max(...values) + 1;
+  const spread = Math.max(high - low, 1);
+  const xAt = (index) => pad.l + (w - pad.l - pad.r) * (
+    records.length === 1 ? 0.5 : index / (records.length - 1)
+  );
+  const points = values.map((value, index) => ({
+    x: xAt(index),
+    y: pad.t + (h - pad.t - pad.b) * (high - value) / spread
+  }));
+
+  ctx.beginPath();
+  ctx.moveTo(points[0].x, h - pad.b);
+  points.forEach((point) => ctx.lineTo(point.x, point.y));
+  ctx.lineTo(points[points.length - 1].x, h - pad.b);
+  ctx.closePath();
+  ctx.fillStyle = "rgba(79, 145, 245, 0.10)";
+  ctx.fill();
+
+  ctx.beginPath();
+  points.forEach((point, index) => {
+    if (index) ctx.lineTo(point.x, point.y);
+    else ctx.moveTo(point.x, point.y);
+  });
+  ctx.strokeStyle = "#4F91F5";
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  points.forEach((point, index) => {
+    ctx.beginPath();
+    ctx.arc(point.x, point.y, 4, 0, Math.PI * 2);
+    ctx.fillStyle = "#4F91F5";
+    ctx.fill();
+    ctx.fillStyle = "#5F6368";
+    ctx.font = "10px DM Sans, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(formatForecastDate(records[index].date, index).split(",")[0], point.x, h - 7);
+  });
 }
 
 function renderTemperatureChart() {
@@ -313,26 +432,55 @@ function renderTemperatureChart() {
   ctx.textAlign = "center";
   records.forEach((row, index) => {
     const date = new Date(`${row.date}T00:00:00`);
-    const label = Number.isNaN(date.getTime()) ? String(row.date).slice(0, 6) : new Intl.DateTimeFormat("en-MY", { day: "numeric", month: "short" }).format(date);
+    const label = Number.isNaN(date.getTime())
+      ? String(row.date).slice(0, 6)
+      : new Intl.DateTimeFormat("en-MY", {
+          day: "numeric",
+          month: "short"
+        }).format(date);
     ctx.fillText(label, xAt(index), h - 11);
   });
 }
 
 function renderAlerts() {
   const latest = state.latest || {};
-  const deviceRisk = risk(latest.device_risk), modelRisk = risk(latest.predicted_risk);
-  const severity = deviceRisk === "HIGH" || modelRisk === "HIGH" ? "high" : deviceRisk === "MODERATE" || modelRisk === "MODERATE" ? "moderate" : deviceRisk === "LOW" || modelRisk === "LOW" ? "low" : "unknown";
+  const deviceRisk = risk(latest.device_risk);
+  const modelRisk = risk(latest.predicted_risk);
+  const risks = [deviceRisk, modelRisk];
+  const severity = risks.includes("HIGH")
+    ? "high"
+    : risks.includes("MODERATE")
+      ? "moderate"
+      : risks.includes("LOW")
+        ? "low"
+        : "unknown";
   const elevated = severity === "high" || severity === "moderate";
   const latestTime = latest.timestamp_MYT ? formatDate(latest.timestamp_MYT) : "No recent reading";
-  const levelText = latest.water_level == null ? "Water level not reported" : `${number(latest.water_level)} cm`;
+  const levelText = latest.water_level == null
+    ? "Water level not reported"
+    : `${number(latest.water_level)} cm`;
   const rate = latest.rate_of_rise == null || latest.rate_of_rise === "" ? NaN : Number(latest.rate_of_rise);
-  const rateText = Number.isFinite(rate) ? `${rate >= 0 ? "+" : ""}${rate.toFixed(2)} cm/min` : "Rate not reported";
+  const rateText = Number.isFinite(rate)
+    ? `${rate >= 0 ? "+" : ""}${rate.toFixed(2)} cm/min`
+    : "Rate not reported";
   const rateWarning = Number.isFinite(rate) && rate > 0.02;
-  const rateStatus = !Number.isFinite(rate) ? "Rate data unavailable" : rateWarning ? "Upward trend detected" : rate < -0.02 ? "Water level is falling" : "No upward trend detected";
+  const rateStatus = !Number.isFinite(rate)
+    ? "Rate data unavailable"
+    : rateWarning
+      ? "Upward trend detected"
+      : rate < -0.02
+        ? "Water level is falling"
+        : "No upward trend detected";
   const riskCard = $("alert-risk-card");
-  ["high", "moderate", "low", "unknown"].forEach((tone) => riskCard.classList.remove(`alert-tone-${tone}`));
+  ["high", "moderate", "low", "unknown"].forEach((tone) => {
+    riskCard.classList.remove(`alert-tone-${tone}`);
+  });
   riskCard.classList.add(`alert-tone-${severity}`);
-  $("alert-risk-title").textContent = elevated ? "Elevated Risk Triggered" : severity === "unknown" ? "Risk Status Unavailable" : "No Elevated Risk";
+  $("alert-risk-title").textContent = elevated
+    ? "Elevated Risk Triggered"
+    : severity === "unknown"
+      ? "Risk Status Unavailable"
+      : "No Elevated Risk";
   $("alert-risk-note").textContent = `Device: ${deviceRisk} · ML: ${modelRisk}`;
   $("alert-risk-time").textContent = latestTime;
   $("alert-risk-level").textContent = levelText;
@@ -351,13 +499,18 @@ function renderHealth() {
   const ageSeconds = date ? (Date.now() - date.getTime()) / 1000 : Infinity;
   const online = state.connected && ageSeconds < 120;
   const hasMeasurement = latest.water_level != null;
-  $("master-status").textContent = online ? "Active · reading recent" : state.connected ? "No recent readings" : "Preview only";
+  $("master-status").textContent = online
+    ? "Active · reading recent"
+    : state.connected
+      ? "No recent readings"
+      : "Preview only";
   $("sensor-status").textContent = hasMeasurement ? "Reporting measurements" : "Waiting for data";
   $("firebase-status").textContent = state.connected ? "Connected" : "Not connected";
   $("master-seen").textContent = date ? `Last packet ${formatRelative(ageSeconds)} ago` : "No recent reading";
   $("sensor-seen").textContent = latest.reading_id ? `Reading ${latest.reading_id}` : "Reading ID not available";
   setHealthCardTone("master-card", online ? "low" : "unavailable");
-  setHealthCardTone("sensor-card", hasMeasurement ? online ? "low" : "moderate" : "unavailable");
+  const sensorTone = !hasMeasurement ? "unavailable" : online ? "low" : "moderate";
+  setHealthCardTone("sensor-card", sensorTone);
   setHealthCardTone("gateway-card", state.connected ? "low" : "unavailable");
   $("rssi-value").textContent = latest.rssi == null ? "Not reported" : `${latest.rssi} dBm`;
   const snr = latest.snr ?? latest.snr_db;
@@ -366,31 +519,92 @@ function renderHealth() {
 
 function setHealthCardTone(cardId, tone) {
   const card = $(cardId);
-  ["high", "moderate", "low", "unavailable", "neutral"].forEach((name) => card.classList.remove(`alert-tone-${name}`));
+  ["high", "moderate", "low", "unavailable", "neutral"].forEach((name) => {
+    card.classList.remove(`alert-tone-${name}`);
+  });
   card.classList.add(`alert-tone-${tone}`);
 }
 
 function renderChart() {
-  const canvas = $("level-chart"), empty = $("chart-empty"), values = state.history.slice(-60).filter((row) => Number.isFinite(Number(row.water_level)));
-  const rect = canvas.getBoundingClientRect(), ratio = window.devicePixelRatio || 1;
-  canvas.width = Math.max(1, rect.width * ratio); canvas.height = Math.max(1, rect.height * ratio);
-  const ctx = canvas.getContext("2d"); ctx.scale(ratio, ratio);
-  const w = rect.width, h = rect.height, pad = { l: 35, r: 8, t: 12, b: 23 };
+  const canvas = $("level-chart");
+  const empty = $("chart-empty");
+  if (!canvas || !empty) return;
+
+  const values = state.history
+    .slice(-60)
+    .filter((row) => Number.isFinite(Number(row.water_level)));
+  const rect = canvas.getBoundingClientRect();
+  const ratio = window.devicePixelRatio || 1;
+  canvas.width = Math.max(1, rect.width * ratio);
+  canvas.height = Math.max(1, rect.height * ratio);
+
+  const ctx = canvas.getContext("2d");
+  ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+  const w = rect.width;
+  const h = rect.height;
+  const pad = { l: 35, r: 8, t: 12, b: 23 };
   ctx.clearRect(0, 0, w, h);
-  if (values.length < 2) { empty.style.display = "block"; return; }
-  empty.style.display = "none";
-  const nums = values.map((r) => Number(r.water_level)), min = Math.min(...nums), max = Math.max(...nums), spread = Math.max(max - min, 1);
-  ctx.font = "10px DM Sans, sans-serif"; ctx.textBaseline = "middle";
-  for (let i = 0; i < 4; i++) {
-    const y = pad.t + (h - pad.t - pad.b) * i / 3;
-    ctx.strokeStyle = "#D6E9E9"; ctx.setLineDash([3, 5]); ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(w - pad.r, y); ctx.stroke(); ctx.setLineDash([]);
-    ctx.fillStyle = "#5F777B"; ctx.textAlign = "right"; ctx.fillText((max - spread * i / 3).toFixed(1), pad.l - 7, y);
+  if (values.length < 2) {
+    empty.style.display = "block";
+    return;
   }
-  const points = nums.map((v, i) => ({ x: pad.l + (w - pad.l - pad.r) * i / (nums.length - 1), y: pad.t + (h - pad.t - pad.b) * (max - v) / spread }));
-  const fill = ctx.createLinearGradient(0, pad.t, 0, h - pad.b); fill.addColorStop(0, "rgba(17, 181, 196, 0.14)"); fill.addColorStop(1, "rgba(17, 181, 196, 0)");
-  ctx.beginPath(); points.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); ctx.lineTo(points.at(-1).x, h - pad.b); ctx.lineTo(points[0].x, h - pad.b); ctx.closePath(); ctx.fillStyle = fill; ctx.fill();
-  ctx.beginPath(); points.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); ctx.strokeStyle = "#11B5C4"; ctx.lineWidth = 2; ctx.stroke();
-  points.slice(-1).forEach((p) => { ctx.beginPath(); ctx.arc(p.x, p.y, 3.5, 0, Math.PI * 2); ctx.fillStyle = "#007C83"; ctx.fill(); });
+  empty.style.display = "none";
+
+  const numbers = values.map((row) => Number(row.water_level));
+  const min = Math.min(...numbers);
+  const max = Math.max(...numbers);
+  const spread = Math.max(max - min, 1);
+  const plotHeight = h - pad.t - pad.b;
+  ctx.font = "10px DM Sans, sans-serif";
+  ctx.textBaseline = "middle";
+  for (let i = 0; i < 4; i++) {
+    const y = pad.t + plotHeight * i / 3;
+    const label = (max - spread * i / 3).toFixed(1);
+    ctx.strokeStyle = "#D6E9E9";
+    ctx.setLineDash([3, 5]);
+    ctx.beginPath();
+    ctx.moveTo(pad.l, y);
+    ctx.lineTo(w - pad.r, y);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = "#5F777B";
+    ctx.textAlign = "right";
+    ctx.fillText(label, pad.l - 7, y);
+  }
+
+  const points = numbers.map((value, index) => ({
+    x: pad.l + (w - pad.l - pad.r) * index / (numbers.length - 1),
+    y: pad.t + plotHeight * (max - value) / spread
+  }));
+  const fill = ctx.createLinearGradient(0, pad.t, 0, h - pad.b);
+  fill.addColorStop(0, "rgba(17, 181, 196, 0.14)");
+  fill.addColorStop(1, "rgba(17, 181, 196, 0)");
+
+  ctx.beginPath();
+  points.forEach((point, index) => {
+    if (index) ctx.lineTo(point.x, point.y);
+    else ctx.moveTo(point.x, point.y);
+  });
+  ctx.lineTo(points[points.length - 1].x, h - pad.b);
+  ctx.lineTo(points[0].x, h - pad.b);
+  ctx.closePath();
+  ctx.fillStyle = fill;
+  ctx.fill();
+
+  ctx.beginPath();
+  points.forEach((point, index) => {
+    if (index) ctx.lineTo(point.x, point.y);
+    else ctx.moveTo(point.x, point.y);
+  });
+  ctx.strokeStyle = "#11B5C4";
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  const lastPoint = points[points.length - 1];
+  ctx.beginPath();
+  ctx.arc(lastPoint.x, lastPoint.y, 3.5, 0, Math.PI * 2);
+  ctx.fillStyle = "#007C83";
+  ctx.fill();
 }
 
 function renderHistoryCharts() {
@@ -467,18 +681,84 @@ function drawHistoryChart(canvasId, emptyId, rows, field) {
 
 function exportHistory() {
   const columns = ["timestamp_MYT", "device_id", "reading_id", "water_level", "rate_of_rise", "device_risk", "predicted_risk"];
-  const csv = [columns.join(","), ...state.history.map((row) => columns.map((key) => `"${String(row[key] ?? "").replaceAll('"', '""')}"`).join(","))].join("\r\n");
-  const link = document.createElement("a"); link.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" })); link.download = "aquapredict-reading-history.csv"; link.click(); URL.revokeObjectURL(link.href);
+  const rows = state.history.map((row) => columns.map((key) => {
+    const value = String(row[key] ?? "").replaceAll('"', '""');
+    return `"${value}"`;
+  }).join(","));
+  const csv = [columns.join(","), ...rows].join("\r\n");
+  const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "aquapredict-reading-history.csv";
+  link.click();
+  URL.revokeObjectURL(url);
 }
 
-function risk(value) { const val = String(value || "UNKNOWN").toUpperCase(); return ["LOW", "MODERATE", "HIGH"].includes(val) ? val : "UNKNOWN"; }
-function riskClass(value) { return value === "HIGH" ? "risk-high" : value === "MODERATE" ? "risk-moderate" : value === "LOW" ? "risk-low" : ""; }
-function riskColor(value) { return value === "HIGH" ? "#EF4444" : value === "MODERATE" ? "#F59E0B" : value === "LOW" ? "#10B981" : "#64748B"; }
-function riskPill(value) { const val = risk(value); return `<span class="table-risk ${val.toLowerCase()}">${val}</span>`; }
-function number(value) { const n = Number(value); return value == null || !Number.isFinite(n) ? "—" : n.toFixed(2); }
-function formatDate(value) { const d = new Date(value); return Number.isNaN(d.getTime()) ? String(value) : new Intl.DateTimeFormat("en-MY", { timeZone: "Asia/Kuala_Lumpur", dateStyle: "medium", timeStyle: "medium" }).format(d); }
-function formatRelative(seconds) { if (!Number.isFinite(seconds)) return "unknown time"; if (seconds < 60) return `${Math.max(0, Math.floor(seconds))} sec`; if (seconds < 3600) return `${Math.floor(seconds / 60)} min`; return `${Math.floor(seconds / 3600)} hr`; }
-function escapeHtml(value) { return String(value).replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch]); }
+/* Shared formatting and risk helpers */
+function risk(value) {
+  const normalized = String(value || "UNKNOWN").toUpperCase();
+  return ["LOW", "MODERATE", "HIGH"].includes(normalized) ? normalized : "UNKNOWN";
+}
+
+function riskClass(value) {
+  return value === "HIGH" ? "risk-high" : value === "MODERATE" ? "risk-moderate" : value === "LOW" ? "risk-low" : "";
+}
+
+function riskColor(value) {
+  return value === "HIGH" ? "#EF4444" : value === "MODERATE" ? "#F59E0B" : value === "LOW" ? "#10B981" : "#64748B";
+}
+
+function number(value) {
+  const parsed = Number(value);
+  return value == null || !Number.isFinite(parsed) ? "—" : parsed.toFixed(2);
+}
+
+function formatDate(value) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return String(value);
+  return new Intl.DateTimeFormat("en-MY", {
+    timeZone: "Asia/Kuala_Lumpur",
+    dateStyle: "medium",
+    timeStyle: "medium"
+  }).format(date);
+}
+
+function formatRelative(seconds) {
+  if (!Number.isFinite(seconds)) return "unknown time";
+  if (seconds < 60) return `${Math.max(0, Math.floor(seconds))} sec`;
+  if (seconds < 3600) return `${Math.floor(seconds / 60)} min`;
+  return `${Math.floor(seconds / 3600)} hr`;
+}
+
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, (character) => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  })[character]);
+}
+
+/* Startup */
+document.querySelectorAll(".nav-link").forEach((button) => {
+  button.addEventListener("click", () => showView(button.dataset.view));
+});
+document.querySelectorAll("[data-open-view]").forEach((button) => {
+  button.addEventListener("click", () => showView(button.dataset.openView));
+});
+document.querySelector(".brand")?.addEventListener("click", (event) => {
+  event.preventDefault();
+  showView("overview");
+});
+$("refresh-button")?.addEventListener("click", loadDashboard);
+$("export-history")?.addEventListener("click", exportHistory);
+window.addEventListener("resize", () => {
+  renderChart();
+  renderHistoryCharts();
+  renderTemperatureChart();
+  renderDetailedTemperatureChart();
+});
 
 loadDashboard();
-setInterval(loadDashboard, 30000);
+setInterval(loadDashboard, REFRESH_INTERVAL_MS);
