@@ -116,6 +116,50 @@ def get_forecast():
 
     return records
 
+def get_current_weather():
+    api_key = os.environ.get("OPENWEATHER_API_KEY")
+    if not api_key:
+        raise ValueError("OPENWEATHER_API_KEY is not configured.")
+
+    query = urlencode({
+        "q": "Rawang,MY",
+        "units": "metric",
+        "appid": api_key,
+    })
+    url = f"https://api.openweathermap.org/data/2.5/weather?{query}"
+    request = Request(
+        url,
+        headers={
+            "Accept": "application/json",
+            "User-Agent": "AquaPredict-FYP/1.0",
+        },
+    )
+
+    with urlopen(request, timeout=12) as response:
+        payload = json.loads(response.read().decode("utf-8"))
+
+    main = payload.get("main") or {}
+    wind = payload.get("wind") or {}
+    conditions = payload.get("weather") or [{}]
+
+    try:
+        temperature = round(float(main["temp"]), 1)
+        humidity = int(main["humidity"])
+        wind_speed_kmh = round(float(wind.get("speed", 0)) * 3.6, 1)
+    except (KeyError, TypeError, ValueError) as error:
+        raise ValueError("OpenWeather returned incomplete current-weather data.") from error
+
+    condition = conditions[0] if conditions else {}
+
+    return {
+        "location": payload.get("name", "Rawang"),
+        "temperature": temperature,
+        "description": condition.get("description", "Conditions unavailable").capitalize(),
+        "humidity": humidity,
+        "wind_speed_kmh": wind_speed_kmh,
+        "icon": condition.get("icon", ""),
+    }
+
 
 class DashboardHandler(SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
