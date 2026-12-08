@@ -67,10 +67,10 @@ body {
 
 .brand-logo {
   display: block;
-  width: 56px;
-  height: 56px;
+  width: 80px;
+  height: 80px;
   border-radius: 9px;
-  background: #FFFFFF;
+  background: #123B32;
   object-fit: contain;
 }
 
