@@ -60,28 +60,18 @@ body {
 .brand {
   display: flex;
   align-items: center;
-  gap: 11px;
-  color: #f4f7ff;
   text-decoration: none;
-  font: 800 20px Manrope, sans-serif;
   padding: 0 3px;
   flex-shrink: 0;
 }
 
-.brand-mark {
-  width: 34px;
-  height: 34px;
-  border-radius: 11px;
-  display: grid;
-  place-items: center;
-  color: #1e293b;
-  background: linear-gradient(135deg, #0f172a 0%, #164e63 100%);
-  font: 800 18px Manrope;
-}
-
-.brand-light {
-  font-weight: 500;
-  color: #9db0ca;
+.brand-logo {
+  display: block;
+  width: 56px;
+  height: 56px;
+  border-radius: 9px;
+  background: #FFFFFF;
+  object-fit: contain;
 }
 
 .site-label,
@@ -1436,11 +1426,6 @@ body,
   border-bottom-color: #2F5E4E;
 }
 
-.brand-mark {
-  color: #FFFFFF;
-  background: #0F766E;
-}
-
 .site-card {
   background: #1F4D40;
   border-color: #2F5E4E;
@@ -1450,8 +1435,7 @@ body,
   color: #F8FAFC;
 }
 
-.site-card small,
-.brand-light {
+.site-card small {
   color: #D5E7DD;
 }
 
