@@ -50,7 +50,10 @@ function showView(name) {
   });
   $("page-title").textContent = titles[name] || titles.overview;
 
-  if (name === "forecast") renderTemperatureChart();
+  if (name === "forecast") {
+    renderRainChart();
+    renderTemperatureChart();
+  }
   if (name === "weather-detail") {
     loadCurrentWeather();
     renderWeatherDetail();
@@ -220,12 +223,14 @@ function renderForecast() {
           '<div class="forecast-day">',
           '<div class="day-date">', escapeHtml(row.date), "</div>",
           '<div class="day-summary">', escapeHtml(row.summary_forecast || "Forecast unavailable"), "</div>",
+          '<div class="day-rain">Rain ', escapeHtml(row.rainfall_mm ?? "—"), " mm</div>",
           '<div class="day-temp">', escapeHtml(row.min_temp ?? "—"),
           "° – ", escapeHtml(row.max_temp ?? "—"), "°C</div>",
           "</div>"
         ].join("")).join("")
       : `<div class="forecast-loading">${forecastUnavailableMessage()}</div>`;
   }
+  renderRainChart();
   renderTemperatureChart();
 }
 
@@ -263,6 +268,7 @@ function renderWeatherDetail() {
           "<strong>", escapeHtml(formatForecastDate(row.date, index)), "</strong>",
           '<span class="weather-day-icon" aria-hidden="true">', weatherSymbol(row.summary_forecast), "</span>",
           '<span class="weather-day-summary">', escapeHtml(row.summary_forecast || "Forecast unavailable"), "</span>",
+          '<span class="weather-day-rain">Rain ', escapeHtml(row.rainfall_mm ?? "—"), " mm</span>",
           '<span class="weather-day-humidity">Humidity ', escapeHtml(row.humidity ?? "—"), "%</span>",
           '<span class="weather-day-temperatures">', escapeHtml(row.min_temp ?? "—"),
           "° / ", escapeHtml(row.max_temp ?? "—"), "°C</span>",
@@ -439,6 +445,74 @@ function renderTemperatureChart() {
           month: "short"
         }).format(date);
     ctx.fillText(label, xAt(index), h - 11);
+  });
+}
+
+function renderRainChart() {
+  const canvas = $("rain-chart");
+  const empty = $("rain-chart-empty");
+  if (!canvas || !empty) return;
+
+  const records = state.forecast
+    .slice(0, 5)
+    .filter((row) => row.rainfall_mm != null && Number.isFinite(Number(row.rainfall_mm)));
+  const rect = canvas.getBoundingClientRect();
+  const ratio = window.devicePixelRatio || 1;
+  canvas.width = Math.max(1, rect.width * ratio);
+  canvas.height = Math.max(1, rect.height * ratio);
+
+  const ctx = canvas.getContext("2d");
+  ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+  const w = rect.width;
+  const h = rect.height;
+  const pad = { l: 34, r: 10, t: 18, b: 30 };
+  const plotHeight = h - pad.t - pad.b;
+  ctx.clearRect(0, 0, w, h);
+
+  if (!records.length || w < 2) {
+    empty.style.display = "grid";
+    return;
+  }
+  empty.style.display = "none";
+
+  const values = records.map((row) => Math.max(0, Number(row.rainfall_mm)));
+  const max = Math.max(...values, 1);
+  const xAt = (index) => pad.l + (w - pad.l - pad.r) * (index + 0.5) / records.length;
+  const yAt = (value) => pad.t + plotHeight * (1 - value / max);
+
+  ctx.font = "10px DM Sans, sans-serif";
+  ctx.textAlign = "right";
+  ctx.textBaseline = "middle";
+  for (let tick = 0; tick <= 3; tick++) {
+    const value = max * (1 - tick / 3);
+    const y = pad.t + plotHeight * tick / 3;
+    ctx.beginPath();
+    ctx.setLineDash([3, 5]);
+    ctx.moveTo(pad.l, y);
+    ctx.lineTo(w - pad.r, y);
+    ctx.strokeStyle = "#D6E9E9";
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = "#5F777B";
+    ctx.fillText(value.toFixed(value < 1 ? 1 : 0), pad.l - 6, y);
+  }
+
+  const slotWidth = (w - pad.l - pad.r) / records.length;
+  const barWidth = Math.min(34, slotWidth * 0.54);
+  records.forEach((row, index) => {
+    const value = values[index];
+    const x = xAt(index);
+    const y = yAt(value);
+    const barHeight = Math.max(2, h - pad.b - y);
+    ctx.fillStyle = "#4F91F5";
+    ctx.fillRect(x - barWidth / 2, h - pad.b - barHeight, barWidth, barHeight);
+
+    ctx.fillStyle = "#52616B";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "bottom";
+    ctx.fillText(`${value.toFixed(1)} mm`, x, Math.max(pad.t + 10, y - 4));
+    ctx.textBaseline = "top";
+    ctx.fillText(formatForecastDate(row.date, index).split(",")[0], x, h - pad.b + 7);
   });
 }
 
@@ -758,6 +832,7 @@ window.addEventListener("resize", () => {
   renderHistoryCharts();
   renderTemperatureChart();
   renderDetailedTemperatureChart();
+  renderRainChart();
 });
 
 loadDashboard();

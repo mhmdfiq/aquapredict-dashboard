@@ -75,7 +75,7 @@ def openweather_payload(endpoint):
 
 
 def get_forecast():
-    """Return daily weather summaries for the configured monitoring area."""
+    """Return daily weather and rainfall summaries for the monitoring area."""
     payload = openweather_payload("forecast")
     forecasts = payload.get("list") if isinstance(payload, dict) else None
     if not isinstance(forecasts, list):
@@ -109,6 +109,7 @@ def get_forecast():
             "max_temps": [],
             "humidities": [],
             "descriptions": [],
+            "rainfall_mm": [],
         })
         day["min_temps"].append(min_temp)
         day["max_temps"].append(max_temp)
@@ -118,6 +119,12 @@ def get_forecast():
                 day["humidities"].append(float(humidity))
             except (TypeError, ValueError):
                 pass
+
+        rain = item.get("rain") or {}
+        try:
+            day["rainfall_mm"].append(float(rain.get("3h", 0)))
+        except (TypeError, ValueError):
+            day["rainfall_mm"].append(0.0)
         day["descriptions"].append(description)
 
     records = []
@@ -136,6 +143,7 @@ def get_forecast():
             "summary_when": "Daily summary",
             "min_temp": round(min(day["min_temps"]), 1),
             "max_temp": round(max(day["max_temps"]), 1),
+            "rainfall_mm": round(sum(day["rainfall_mm"]), 1),
             "humidity": (
                 round(sum(day["humidities"]) / len(day["humidities"]))
                 if day["humidities"]

@@ -1860,18 +1860,6 @@ td {
   padding: 5px 8px;
 }
 
-#rain-chart-empty {
-  display: grid;
-  place-items: center;
-  min-height: 188px;
-  padding: 22px;
-  border-top: 1px dashed #D6E9E9;
-  color: #5F777B;
-  font-size: 11px;
-  line-height: 1.6;
-  text-align: center;
-}
-
 .forecast-chart-wrap {
   height: 188px;
   position: relative;
@@ -2161,10 +2149,17 @@ td {
   text-transform: capitalize;
 }
 
+.weather-day-rain,
 .weather-day-humidity {
   color: inherit;
   font-size: 9px;
   opacity: 0.78;
+}
+
+.day-rain {
+  margin-top: 6px;
+  color: #0F766E;
+  font-size: 9px;
 }
 
 .weather-day-temperatures {
