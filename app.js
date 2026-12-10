@@ -23,6 +23,7 @@ const state = {
   latest: null,
   history: [],
   forecast: [],
+  forecastError: null,
   currentWeather: null,
   connected: false
 };
@@ -127,9 +128,10 @@ async function loadHistory() {
 async function loadForecast() {
   try {
     state.forecast = normalizeForecast(await getJson(API.forecast, 15000));
+    state.forecastError = null;
   } catch (error) {
     state.forecast = [];
-    $("forecast-preview").dataset.error = error.message;
+    state.forecastError = error.message;
   }
   renderForecast();
   renderWeatherDetail();
@@ -173,6 +175,9 @@ function normalizeForecast(input) {
 }
 
 function forecastUnavailableMessage() {
+  if (state.forecastError) {
+    return "Weather forecast unavailable. Check the OpenWeather API key and server logs.";
+  }
   return state.connected
     ? "Forecast unavailable right now."
     : "Forecast appears when the API server is configured.";
@@ -470,6 +475,11 @@ function renderRainChart() {
   ctx.clearRect(0, 0, w, h);
 
   if (!records.length || w < 2) {
+    if (state.forecast.length && !state.forecastError) {
+      empty.textContent = "Rainfall data is missing from the server response. Restart or redeploy the updated server.";
+    } else if (state.forecastError) {
+      empty.textContent = forecastUnavailableMessage();
+    }
     empty.style.display = "grid";
     return;
   }

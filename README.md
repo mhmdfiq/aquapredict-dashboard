@@ -20,6 +20,7 @@ Copy this folder into the Ubuntu project's `desktop-dashboard` directory, then f
 source ../.venv/bin/activate
 pip install -r requirements.txt
 export FIREBASE_DATABASE_URL='https://water-surge-fyp-default-rtdb.asia-southeast1.firebasedatabase.app'
+export OPENWEATHER_API_KEY='your-openweather-api-key'
 export GOOGLE_APPLICATION_CREDENTIALS="$HOME/.config/fyp-water-surge/water-surge-fyp-firebase-adminsdk-fbsvc-02473a73c0.json"
 python server.py
 ```
@@ -35,7 +36,7 @@ The included `render.yaml` is configured for a free Render web service. Free ser
 1. Put only the files in this folder in a new private GitHub repository. Do not add the Firebase service-account JSON file, `.env`, or any credentials.
 2. In Render, choose **New → Blueprint**, connect that repository, and deploy the `render.yaml` service.
 3. In the Render service, open **Environment → Secret Files → Add file**. Name it `firebase-admin.json` and paste the contents of the Firebase Admin service-account JSON there. Render exposes it at `/etc/secrets/firebase-admin.json`.
-4. In **Environment Variables**, set `FIREBASE_DATABASE_URL` to `https://water-surge-fyp-default-rtdb.asia-southeast1.firebasedatabase.app`. The Blueprint already points `GOOGLE_APPLICATION_CREDENTIALS` to the secret file path.
+4. In **Environment Variables**, set `FIREBASE_DATABASE_URL` to `https://water-surge-fyp-default-rtdb.asia-southeast1.firebasedatabase.app` and set `OPENWEATHER_API_KEY` to your OpenWeather API key. The Blueprint already points `GOOGLE_APPLICATION_CREDENTIALS` to the secret file path.
 5. Deploy or redeploy, then open the assigned `onrender.com` URL. Confirm the latest Firebase reading appears before connecting a purchased domain.
 
 The service-account file is kept in Render's secret-file storage and read only by the Python server. The browser never receives it. The platform health check only checks that the web server responds; `/api/latest` verifies Firebase after the secret file and URL are configured. If the dashboard should be private, add authentication before sharing the public URL; Firebase admin access allows the server to read the database even while client rules remain restricted.
