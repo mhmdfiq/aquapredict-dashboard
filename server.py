@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import json
 import os
+import threading
+import time
 from datetime import datetime, timezone
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -12,12 +14,16 @@ from urllib.request import Request, urlopen
 
 BASE_DIR = Path(__file__).resolve().parent
 OPENWEATHER_API_BASE = "https://api.openweathermap.org/data/2.5"
-OPENWEATHER_CITY = "Rawang,MY"
+OPENWEATHER_LATITUDE = 3.2976
+OPENWEATHER_LONGITUDE = 101.6238
 HTTP_TIMEOUT_SECONDS = 12
 USER_AGENT = "AquaPredict-FYP/1.0"
+OPENWEATHER_CACHE_SECONDS = 600
 
 _firebase_db = None
 _firebase_error = None
+_openweather_cache = {}
+_openweather_cache_lock = threading.Lock()
 
 
 def firebase_db():
@@ -53,12 +59,19 @@ def firebase_db():
 
 def openweather_payload(endpoint):
     """Fetch and decode one OpenWeather API response."""
-    api_key = os.environ.get("OPENWEATHER_API_KEY")
+    with _openweather_cache_lock:
+        cached = _openweather_cache.get(endpoint)
+        now = time.monotonic()
+        if cached and now - cached[0] < OPENWEATHER_CACHE_SECONDS:
+            return cached[1]
+
+    api_key = os.environ.get("OPENWEATHER_API_KEY", "").strip()
     if not api_key:
         raise ValueError("OPENWEATHER_API_KEY is not configured.")
 
     query = urlencode({
-        "q": OPENWEATHER_CITY,
+        "lat": OPENWEATHER_LATITUDE,
+        "lon": OPENWEATHER_LONGITUDE,
         "units": "metric",
         "appid": api_key,
     })
@@ -71,7 +84,10 @@ def openweather_payload(endpoint):
     )
 
     with urlopen(request, timeout=HTTP_TIMEOUT_SECONDS) as response:
-        return json.loads(response.read().decode("utf-8"))
+        payload = json.loads(response.read().decode("utf-8"))
+    with _openweather_cache_lock:
+        _openweather_cache[endpoint] = (time.monotonic(), payload)
+    return payload
 
 
 def get_forecast():
@@ -110,6 +126,7 @@ def get_forecast():
             "humidities": [],
             "descriptions": [],
             "rainfall_mm": [],
+            "rain_probabilities": [],
         })
         day["min_temps"].append(min_temp)
         day["max_temps"].append(max_temp)
@@ -125,6 +142,11 @@ def get_forecast():
             day["rainfall_mm"].append(float(rain.get("3h", 0)))
         except (TypeError, ValueError):
             day["rainfall_mm"].append(0.0)
+        try:
+            probability = min(max(float(item.get("pop", 0)), 0.0), 1.0)
+        except (TypeError, ValueError):
+            probability = 0.0
+        day["rain_probabilities"].append(probability)
         day["descriptions"].append(description)
 
     records = []
@@ -144,6 +166,7 @@ def get_forecast():
             "min_temp": round(min(day["min_temps"]), 1),
             "max_temp": round(max(day["max_temps"]), 1),
             "rainfall_mm": round(sum(day["rainfall_mm"]), 1),
+            "rain_probability_pct": round(max(day["rain_probabilities"], default=0.0) * 100),
             "humidity": (
                 round(sum(day["humidities"]) / len(day["humidities"]))
                 if day["humidities"]
@@ -160,24 +183,54 @@ def get_current_weather():
     main = payload.get("main") or {}
     wind = payload.get("wind") or {}
     conditions = payload.get("weather") or [{}]
+    rain = payload.get("rain") or {}
+    if not isinstance(rain, dict):
+        rain = {}
 
     try:
         temperature = round(float(main["temp"]), 1)
         humidity = int(main["humidity"])
         wind_speed_kmh = round(float(wind.get("speed", 0)) * 3.6, 1)
+        rainfall_last_hour_mm = max(0.0, float(rain.get("1h", 0)))
     except (KeyError, TypeError, ValueError) as error:
         raise ValueError("OpenWeather returned incomplete current-weather data.") from error
 
     condition = conditions[0] if conditions else {}
+    observed_at = None
+    if payload.get("dt") is not None:
+        try:
+            observed_at = datetime.fromtimestamp(
+                int(payload["dt"]),
+                tz=timezone.utc,
+            ).isoformat()
+        except (TypeError, ValueError, OSError):
+            pass
 
     return {
-        "location": payload.get("name", "Rawang"),
+        "location": "Taman Rimba Templer, Rawang",
+        "observed_at": observed_at,
         "temperature": temperature,
         "description": condition.get("description", "Conditions unavailable").capitalize(),
         "humidity": humidity,
         "wind_speed_kmh": wind_speed_kmh,
+        "rainfall_last_hour_mm": round(rainfall_last_hour_mm, 1),
         "icon": condition.get("icon", ""),
     }
+
+
+def openweather_error_message(error, data_name):
+    """Return a safe message without echoing the request URL or API key."""
+    if isinstance(error, HTTPError):
+        if error.code == 401:
+            return "OpenWeather rejected the server API key. Check OPENWEATHER_API_KEY is active."
+        if error.code == 429:
+            return "OpenWeather request limit reached. Try again later."
+        return f"OpenWeather {data_name} request failed (HTTP {error.code})."
+    if isinstance(error, ValueError) and "not configured" in str(error):
+        return str(error)
+    if isinstance(error, ValueError):
+        return f"OpenWeather returned unexpected {data_name} data."
+    return f"OpenWeather {data_name} is temporarily unreachable. Try again shortly."
 
 
 class DashboardHandler(SimpleHTTPRequestHandler):
@@ -231,7 +284,7 @@ class DashboardHandler(SimpleHTTPRequestHandler):
             except (HTTPError, URLError, TimeoutError, ValueError) as error:
                 self.send_json(
                     502,
-                    {"error": f"Current weather is temporarily unavailable: {error}"},
+                    {"error": openweather_error_message(error, "current weather")},
                 )
             return
 
@@ -241,7 +294,7 @@ class DashboardHandler(SimpleHTTPRequestHandler):
             except (HTTPError, URLError, TimeoutError, ValueError) as error:
                 self.send_json(
                     502,
-                    {"error": f"Forecast is temporarily unavailable: {error}"},
+                    {"error": openweather_error_message(error, "forecast")},
                 )
             return
         super().do_GET()

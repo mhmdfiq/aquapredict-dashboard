@@ -2347,3 +2347,96 @@ td {
   }
 
 }
+
+.overview-rain-observation {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 11px;
+  padding: 11px 13px;
+  border: 1px solid #D8E5DD;
+  border-radius: 9px;
+  background: #F2F6F2;
+}
+
+.overview-rain-icon {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
+  place-items: center;
+  border-radius: 50%;
+  background: #D1FAE5;
+  color: #0F766E;
+  font-size: 17px;
+}
+
+.overview-rain-copy {
+  display: grid;
+  gap: 3px;
+}
+
+.overview-rain-copy small {
+  color: #586E63;
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.overview-rain-copy strong {
+  color: #18382E;
+  font: 700 16px Manrope, sans-serif;
+}
+
+.overview-rain-note {
+  margin-left: auto;
+  color: #586E63;
+  font-size: 9px;
+  text-align: right;
+}
+
+.forecast-day .day-pop {
+  margin-top: 4px;
+  color: #586E63;
+  font-size: 9px;
+}
+
+.weather-current-stats {
+  gap: 22px;
+  flex-wrap: wrap;
+}
+
+.weather-current-stats div > span {
+  color: #7A8287;
+  font-size: 11px;
+}
+
+.weather-current-stats strong span {
+  color: #18232A;
+  font-size: 15px;
+}
+
+.weather-day-pop {
+  color: inherit;
+  font-size: 9px;
+  opacity: 0.78;
+}
+
+.weather-data-note {
+  margin: 11px 0 0;
+  color: #586E63;
+  font-size: 9px;
+  line-height: 1.5;
+}
+
+@media (max-width: 480px) {
+  .overview-rain-observation {
+    flex-wrap: wrap;
+  }
+
+  .overview-rain-note {
+    flex-basis: 100%;
+    margin-left: 46px;
+    text-align: left;
+  }
+}

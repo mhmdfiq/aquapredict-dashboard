@@ -103,13 +103,21 @@
         <div class="overview-grid">
           <article class="panel forecast-strip">
             <div class="panel-heading">
-              <div><h3>Regional Weather Forecast</h3><p>Rawang, Selangor forecast from OpenWeather</p></div>
+              <div><h3>Weather Forecast</h3><p>Taman Rimba Templer area · OpenWeather</p></div>
               <button class="text-button" type="button" data-open-view="forecast">Full forecast →</button>
+            </div>
+            <div class="overview-rain-observation" aria-live="polite">
+              <span class="overview-rain-icon" aria-hidden="true">☂</span>
+              <div class="overview-rain-copy">
+                <small>RECENT RAIN · LAST HOUR</small>
+                <strong id="overview-rainfall">— mm</strong>
+              </div>
+              <span class="overview-rain-note" id="overview-rainfall-note">Waiting for weather data</span>
             </div>
             <div class="forecast-preview" id="forecast-preview">
               <div class="forecast-loading">Loading forecast…</div>
             </div>
-            <div class="small-note">Regional forecast for Rawang, Selangor; it may not match conditions at the sensor site.</div>
+            <div class="small-note">OpenWeather area estimates for the monitoring site; rainfall is not a local rain-gauge or JPS station reading.</div>
           </article>
           <article class="panel summary-panel">
             <div class="panel-heading">
@@ -142,19 +150,19 @@
       <div class="forecast-chart-grid">
         <article class="panel forecast-chart-panel">
           <div class="panel-heading">
-            <div><h3>Rain Forecast</h3><p>Rainfall (mm)</p></div>
+            <div><h3>Rain Forecast</h3><p>Forecast rainfall total (mm)</p></div>
             <span class="chart-period">DAILY</span>
           </div>
           <div class="forecast-chart-wrap">
             <canvas id="rain-chart" aria-label="Daily rainfall forecast in millimetres"></canvas>
             <div class="forecast-chart-empty" id="rain-chart-empty">Rainfall forecast appears when the API server is configured.</div>
           </div>
-          <div class="chart-axis-caption">Daily total · next 5 days</div>
+          <div class="chart-axis-caption">Sum of forecast 3-hour intervals · next 5 days</div>
         </article>
         <article class="panel forecast-chart-panel">
           <div class="panel-heading">
             <div><h3>Temperature Forecast</h3><p>Daily minimum and maximum (°C)</p></div>
-            <span class="chart-period">GOMBAK</span>
+            <span class="chart-period">TAMAN TEMPLER</span>
           </div>
           <div class="forecast-chart-wrap">
             <canvas id="temperature-chart" aria-label="Daily minimum and maximum temperature forecast"></canvas>
@@ -173,14 +181,14 @@
         <button class="weather-back-button" type="button" data-open-view="forecast">← Back to forecast</button>
         <div>
           <h2>Full Weather Forecast</h2>
-          <p>Current conditions and the upcoming daily outlook for Rawang, Selangor.</p>
+          <p>Current conditions and daily outlook near the monitoring site.</p>
         </div>
-        <span class="weather-location" id="weather-location">Rawang, Selangor</span>
+        <span class="weather-location" id="weather-location">Taman Rimba Templer, Rawang</span>
       </div>
       <article class="weather-detail-card">
         <section class="weather-current" aria-label="Current weather">
-          <div class="weather-city-label">Your city</div>
-          <div class="weather-city" id="weather-city">Rawang, Selangor</div>
+          <div class="weather-city-label">Monitoring site</div>
+          <div class="weather-city" id="weather-city">Taman Rimba Templer, Rawang</div>
           <div class="weather-now-time" id="weather-now-time">Current conditions</div>
           <div class="weather-current-main">
             <span class="weather-condition-icon" id="weather-icon" aria-hidden="true">☁</span>
@@ -190,6 +198,7 @@
           <div class="weather-current-stats">
             <div><span>Humidity</span><strong><span id="current-weather-humidity">—</span>%</strong></div>
             <div><span>Wind speed</span><strong><span id="current-weather-wind">—</span> km/h</strong></div>
+            <div><span>Rain · last hour</span><strong><span id="current-weather-rainfall">—</span> mm</strong></div>
           </div>
         </section>
         <section class="weather-outlook" aria-label="Daily forecast">
@@ -204,6 +213,7 @@
           <div class="weather-day-list" id="weather-day-list">
             <div class="forecast-loading">Loading forecast…</div>
           </div>
+          <p class="weather-data-note">Rain totals add the available 3-hour forecast intervals for each date. “Peak rain chance” is the highest forecast interval probability that day.</p>
         </section>
       </article>
     </section>
@@ -212,7 +222,7 @@
       <div class="alerts-overview">
         <div class="alerts-intro">
           <h2>Alert History (Automated)</h2>
-          <p>Warnings generated automatically by the system. Review timing and affected parameters.</p>
+          <p>Current rainfall and warnings from the latest sensor and weather data.</p>
         </div>
         <div class="alert-summary" id="alert-summary" aria-live="polite">
           <article class="alert-summary-item alert-tone-unknown" id="alert-risk-card">
@@ -224,12 +234,12 @@
               • <span id="alert-risk-level">Water level not reported</span>
             </strong>
           </article>
-          <article class="alert-summary-item alert-tone-unavailable">
+          <article class="alert-summary-item alert-tone-neutral" id="alert-rain-card">
             <div class="alert-summary-icon" aria-hidden="true">🌧️</div>
-            <div class="alert-summary-title">Rainfall Spike</div>
-            <div class="alert-summary-note">Short-term precipitation increase</div>
-            <strong class="alert-summary-value">Unavailable</strong>
-            <div class="alert-summary-status">Rainfall values are not provided</div>
+            <div class="alert-summary-title">Recent Rainfall</div>
+            <div class="alert-summary-note" id="alert-rain-note">OpenWeather · last hour</div>
+            <strong class="alert-summary-value" id="alert-rain-value">— mm</strong>
+            <div class="alert-summary-status" id="alert-rain-status">Waiting for weather data</div>
           </article>
           <article class="alert-summary-item alert-tone-neutral" id="alert-rate-card">
             <div class="alert-summary-icon" aria-hidden="true">📉</div>

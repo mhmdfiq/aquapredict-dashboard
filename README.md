@@ -2,6 +2,8 @@
 
 This is a separate HTML/CSS/JavaScript dashboard prototype based on the FYP wireframe. It includes Overview, Forecast, Risk & Alerts, Network Health, and History sections. The Python server serves the site and reads Firebase Realtime Database with the Admin SDK; the service-account key stays on the server and is never sent to the browser.
 
+Weather comes from OpenWeather for the Taman Rimba Templer area. The site displays the current API rainfall amount for the last hour, daily forecast totals, and peak forecast rain probabilities. These are area estimates, not readings from a local rain gauge or JPS station. OpenWeather responses are cached for 10 minutes to reduce API requests.
+
 
 ## Project files
 
