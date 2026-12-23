@@ -25,7 +25,6 @@ const state = {
   forecast: [],
   forecastError: null,
   currentWeather: null,
-  currentWeatherError: null,
   connected: false
 };
 const titles = {
@@ -93,7 +92,6 @@ async function loadDashboard() {
   // Load optional panels independently so they cannot block the live status.
   loadHistory();
   loadForecast();
-  loadCurrentWeather();
   try {
     const latest = await getJson(API.latest);
     if (!latest || typeof latest !== "object") throw new Error("Firebase returned no latest reading.");
@@ -142,14 +140,12 @@ async function loadForecast() {
 async function loadCurrentWeather() {
   const condition = $("weather-condition");
   if (condition) condition.textContent = "Loading current weather…";
-  state.currentWeatherError = null;
   try {
     state.currentWeather = await getJson(API.currentWeather, 12000);
     renderWeatherDetail();
     renderAlerts();
   } catch (error) {
     state.currentWeather = null;
-    state.currentWeatherError = error.message;
     if (condition) condition.textContent = "Current weather is temporarily unavailable.";
     renderWeatherDetail();
     renderAlerts();
@@ -235,7 +231,6 @@ function renderForecast() {
           '<div class="day-date">', escapeHtml(row.date), "</div>",
           '<div class="day-summary">', escapeHtml(row.summary_forecast || "Forecast unavailable"), "</div>",
           '<div class="day-rain">Rain ', escapeHtml(row.rainfall_mm ?? "—"), " mm</div>",
-          '<div class="day-pop">Peak rain chance ', escapeHtml(weatherNumber(row.rain_probability_pct, 0)), "%</div>",
           '<div class="day-temp">', escapeHtml(row.min_temp ?? "—"),
           "° – ", escapeHtml(row.max_temp ?? "—"), "°C</div>",
           "</div>"
@@ -249,7 +244,7 @@ function renderForecast() {
 /* Full forecast detail */
 function renderWeatherDetail() {
   const current = state.currentWeather || {};
-  const location = current.location || "Taman Rimba Templer, Rawang";
+  const location = current.location || "Rawang, Selangor";
   const city = $("weather-city");
   const locationLabel = $("weather-location");
   if (city) city.textContent = location;
@@ -257,32 +252,18 @@ function renderWeatherDetail() {
 
   const timestamp = $("weather-now-time");
   if (timestamp) {
-    timestamp.textContent = current.observed_at
-      ? formatWeatherObservation(current.observed_at)
-      : "Observation time unavailable";
+    timestamp.textContent = new Intl.DateTimeFormat("en-MY", {
+      hour: "numeric",
+      minute: "2-digit",
+      weekday: "short",
+      month: "short",
+      day: "numeric"
+    }).format(new Date());
   }
   if ($("weather-temperature")) $("weather-temperature").textContent = current.temperature ?? "—";
   if ($("weather-chart-temperature")) $("weather-chart-temperature").textContent = current.temperature ?? "—";
   if ($("current-weather-humidity")) $("current-weather-humidity").textContent = current.humidity ?? "—";
   if ($("current-weather-wind")) $("current-weather-wind").textContent = current.wind_speed_kmh ?? "—";
-  if ($("current-weather-rainfall")) {
-    $("current-weather-rainfall").textContent = weatherNumber(current.rainfall_last_hour_mm);
-  }
-  const overviewRainfall = $("overview-rainfall");
-  const overviewRainfallNote = $("overview-rainfall-note");
-  if (overviewRainfall) {
-    overviewRainfall.textContent = state.currentWeather
-      ? `${weatherNumber(current.rainfall_last_hour_mm)} mm`
-      : "— mm";
-  }
-  if (overviewRainfallNote) {
-    overviewRainfallNote.textContent = state.currentWeather
-      ? `OpenWeather · ${formatWeatherObservation(current.observed_at)}`
-      : state.currentWeatherError
-        ? "Current rainfall unavailable"
-        : "Waiting for weather data";
-    overviewRainfallNote.title = state.currentWeatherError || "";
-  }
   if ($("weather-condition")) $("weather-condition").textContent = current.description || "Current conditions unavailable";
   if ($("weather-icon")) $("weather-icon").textContent = weatherSymbol(current.description);
 
@@ -295,7 +276,6 @@ function renderWeatherDetail() {
           '<span class="weather-day-icon" aria-hidden="true">', weatherSymbol(row.summary_forecast), "</span>",
           '<span class="weather-day-summary">', escapeHtml(row.summary_forecast || "Forecast unavailable"), "</span>",
           '<span class="weather-day-rain">Rain ', escapeHtml(row.rainfall_mm ?? "—"), " mm</span>",
-          '<span class="weather-day-pop">Peak rain chance ', escapeHtml(weatherNumber(row.rain_probability_pct, 0)), "%</span>",
           '<span class="weather-day-humidity">Humidity ', escapeHtml(row.humidity ?? "—"), "%</span>",
           '<span class="weather-day-temperatures">', escapeHtml(row.min_temp ?? "—"),
           "° / ", escapeHtml(row.max_temp ?? "—"), "°C</span>",
@@ -316,19 +296,6 @@ function formatForecastDate(value, index) {
     }).format(date);
   }
   return index === 0 ? "Today" : String(value || `Day ${index + 1}`);
-}
-
-function formatWeatherObservation(value) {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "Observation time unavailable";
-  return new Intl.DateTimeFormat("en-MY", {
-    timeZone: "Asia/Kuala_Lumpur",
-    hour: "numeric",
-    minute: "2-digit",
-    weekday: "short",
-    month: "short",
-    day: "numeric"
-  }).format(date);
 }
 
 function weatherSymbol(description) {
@@ -610,30 +577,6 @@ function renderAlerts() {
   $("alert-rate-note").textContent = rateStatus;
   $("alert-rate-time").textContent = latestTime;
   $("alert-rate-value").textContent = rateText;
-
-  const rainfallCard = $("alert-rain-card");
-  if (rainfallCard) {
-    const current = state.currentWeather;
-    const rainfall = current?.rainfall_last_hour_mm == null
-      ? NaN
-      : Number(current.rainfall_last_hour_mm);
-    const hasRainfall = Number.isFinite(rainfall) && rainfall >= 0;
-    rainfallCard.classList.remove("alert-tone-neutral", "alert-tone-unavailable");
-    rainfallCard.classList.add(hasRainfall ? "alert-tone-neutral" : "alert-tone-unavailable");
-    $("alert-rain-value").textContent = hasRainfall
-      ? `${weatherNumber(rainfall)} mm`
-      : "Unavailable";
-    $("alert-rain-note").textContent = current?.observed_at
-      ? `OpenWeather · ${formatWeatherObservation(current.observed_at)}`
-      : "OpenWeather · last hour";
-    $("alert-rain-status").textContent = hasRainfall
-      ? rainfall > 0
-        ? "Rain reported in the past hour"
-        : "No rain reported in the past hour"
-      : state.currentWeatherError
-        ? "Current rainfall data unavailable"
-        : "Waiting for weather data";
-  }
 }
 
 function renderHealth() {
@@ -854,12 +797,6 @@ function riskColor(value) {
 function number(value) {
   const parsed = Number(value);
   return value == null || !Number.isFinite(parsed) ? "—" : parsed.toFixed(2);
-}
-
-function weatherNumber(value, digits = 1) {
-  if (value == null || value === "") return "—";
-  const parsed = Number(value);
-  return Number.isFinite(parsed) ? parsed.toFixed(digits) : "—";
 }
 
 function formatDate(value) {
