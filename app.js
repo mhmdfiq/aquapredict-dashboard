@@ -698,9 +698,23 @@ function renderHealth() {
   $("firebase-status").textContent = state.connected ? "Connected" : "Not connected";
   $("master-seen").textContent = date ? `Last packet ${formatRelative(ageSeconds)} ago` : "No recent reading";
   $("sensor-seen").textContent = latest.reading_id ? `Reading ${latest.reading_id}` : "Reading ID not available";
+  const packetNumber = latest.packet_number == null || latest.packet_number === ""
+    ? NaN
+    : Number(latest.packet_number);
+  const hasPacketNumber = Number.isFinite(packetNumber) && packetNumber >= 0;
+  $("telemetry-packet-note").textContent = hasPacketNumber
+    ? "Latest sequence received by master gateway"
+    : "Latest upstream packet";
+  $("telemetry-packet-number").textContent = hasPacketNumber
+    ? `Packet #${Math.trunc(packetNumber)}`
+    : "Waiting for data";
+  $("telemetry-packet-status").textContent = hasPacketNumber
+    ? "Packet number from the latest master reading; slave receipt is not confirmed."
+    : "Packet number is not included in the latest reading.";
   setHealthCardTone("master-card", online ? "low" : "unavailable");
   const sensorTone = !hasMeasurement ? "unavailable" : online ? "low" : "moderate";
   setHealthCardTone("sensor-card", sensorTone);
+  setHealthCardTone("telemetry-card", hasPacketNumber ? "neutral" : "unavailable");
   setHealthCardTone("gateway-card", state.connected ? "low" : "unavailable");
   $("rssi-value").textContent = latest.rssi == null ? "Not reported" : `${latest.rssi} dBm`;
   const snr = latest.snr ?? latest.snr_db;

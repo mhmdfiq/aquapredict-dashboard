@@ -276,12 +276,12 @@
             <strong class="alert-summary-value" id="master-status">Waiting for data</strong>
             <div class="alert-summary-status" id="master-seen">No recent reading</div>
           </article>
-          <article class="alert-summary-item alert-tone-unavailable">
+          <article class="alert-summary-item alert-tone-unavailable" id="telemetry-card">
             <div class="alert-summary-icon" aria-hidden="true">📡</div>
             <div class="alert-summary-title">Telemetry (Midpoint)</div>
-            <div class="alert-summary-note">Slave warning unit</div>
-            <strong class="alert-summary-value">Not reported</strong>
-            <div class="alert-summary-status">Slave heartbeat is not stored in the feed.</div>
+            <div class="alert-summary-note" id="telemetry-packet-note">Latest upstream packet</div>
+            <strong class="alert-summary-value" id="telemetry-packet-number">Waiting for data</strong>
+            <div class="alert-summary-status" id="telemetry-packet-status">Packet number is not included in the feed.</div>
           </article>
           <article class="alert-summary-item alert-tone-unavailable" id="sensor-card">
             <div class="alert-summary-icon" aria-hidden="true">🛰️</div>
