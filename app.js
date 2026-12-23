@@ -5,7 +5,9 @@ const API = {
   forecast: "/api/forecast",
   currentWeather: "/api/current-weather"
 };
-const REFRESH_INTERVAL_MS = 30000;
+const REFRESH_INTERVAL_MS = 5000;
+const HISTORY_REFRESH_INTERVAL_MS = 30000;
+const WEATHER_REFRESH_INTERVAL_MS = 600000;
 const demo = {
   latest: {
     device_id: "master-esp32-01",
@@ -25,7 +27,8 @@ const state = {
   forecastError: null,
   currentWeather: null,
   currentWeatherError: null,
-  connected: false
+  connected: false,
+  latestLoading: false
 };
 const titles = {
   overview: "Overview",
@@ -85,14 +88,20 @@ async function getJson(path, timeoutMs = 12000) {
 }
 
 /* Data loading and normalization */
-async function loadDashboard() {
-  $("data-mode").textContent = "Connecting…";
-  $("data-mode").className = "data-badge";
-  $("data-mode").title = "Loading the latest Firebase reading.";
-  // Load optional panels independently so they cannot block the live status.
-  loadHistory();
-  loadForecast();
-  loadCurrentWeather();
+async function loadDashboard(loadPanels = true) {
+  if (state.latestLoading) return;
+  state.latestLoading = true;
+  if (!state.connected) {
+    $("data-mode").textContent = "Connecting…";
+    $("data-mode").className = "data-badge";
+    $("data-mode").title = "Loading the latest Firebase reading.";
+  }
+  if (loadPanels) {
+    // Keep slower panels separate from the frequent live-reading poll.
+    loadHistory();
+    loadForecast();
+    loadCurrentWeather();
+  }
   try {
     const latest = await getJson(API.latest);
     if (!latest || typeof latest !== "object") throw new Error("Firebase returned no latest reading.");
@@ -111,6 +120,8 @@ async function loadDashboard() {
     $("data-mode").title = `${error.message}. Check the Python server terminal and /api/latest.`;
     renderLatest();
     renderHealth();
+  } finally {
+    state.latestLoading = false;
   }
 }
 
@@ -958,7 +969,7 @@ document.querySelector(".brand")?.addEventListener("click", (event) => {
   event.preventDefault();
   showView("overview");
 });
-$("refresh-button")?.addEventListener("click", loadDashboard);
+$("refresh-button")?.addEventListener("click", () => loadDashboard(true));
 $("export-history")?.addEventListener("click", exportHistory);
 window.addEventListener("resize", () => {
   renderChart();
@@ -969,4 +980,7 @@ window.addEventListener("resize", () => {
 });
 
 loadDashboard();
-setInterval(loadDashboard, REFRESH_INTERVAL_MS);
+setInterval(() => loadDashboard(false), REFRESH_INTERVAL_MS);
+setInterval(loadHistory, HISTORY_REFRESH_INTERVAL_MS);
+setInterval(loadForecast, WEATHER_REFRESH_INTERVAL_MS);
+setInterval(loadCurrentWeather, WEATHER_REFRESH_INTERVAL_MS);
