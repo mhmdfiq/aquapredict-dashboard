@@ -708,6 +708,16 @@ function renderHealth() {
   $("firebase-status").textContent = state.connected ? "Connected" : "Not connected";
   $("master-seen").textContent = date ? `Last packet ${formatRelative(ageSeconds)} ago` : "No recent reading";
   $("sensor-seen").textContent = latest.reading_id ? `Reading ${latest.reading_id}` : "Reading ID not available";
+  const referenceDistance = latest.reference_distance_cm == null || latest.reference_distance_cm === ""
+    ? NaN
+    : Number(latest.reference_distance_cm);
+  const hasReferenceDistance = Number.isFinite(referenceDistance) && referenceDistance > 0;
+  $("sensor-reference-distance").textContent = hasReferenceDistance
+    ? `${referenceDistance.toFixed(2)} cm`
+    : "Waiting for data";
+  $("sensor-calibration-status").textContent = hasReferenceDistance
+    ? "Live reference distance from the upstream node"
+    : "Reference distance is not included in the latest reading.";
   const packetNumber = latest.packet_number == null || latest.packet_number === ""
     ? NaN
     : Number(latest.packet_number);
@@ -724,6 +734,7 @@ function renderHealth() {
   setHealthCardTone("master-card", online ? "low" : "unavailable");
   const sensorTone = !hasMeasurement ? "unavailable" : online ? "low" : "moderate";
   setHealthCardTone("sensor-card", sensorTone);
+  setHealthCardTone("calibration-card", hasReferenceDistance ? "neutral" : "unavailable");
   setHealthCardTone("telemetry-card", hasPacketNumber ? "neutral" : "unavailable");
   setHealthCardTone("gateway-card", state.connected ? "low" : "unavailable");
   $("rssi-value").textContent = latest.rssi == null ? "Not reported" : `${latest.rssi} dBm`;

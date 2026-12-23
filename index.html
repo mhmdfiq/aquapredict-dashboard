@@ -298,12 +298,12 @@
             <strong class="alert-summary-value" id="firebase-status">Checking…</strong>
             <div class="alert-summary-status">LoRa RSSI <span id="rssi-value">Not reported</span></div>
           </article>
-          <article class="alert-summary-item alert-tone-unavailable">
+          <article class="alert-summary-item alert-tone-unavailable" id="calibration-card">
             <div class="alert-summary-icon" aria-hidden="true">🧪</div>
             <div class="alert-summary-title">Water Level Sensor</div>
-            <div class="alert-summary-note">Calibration</div>
-            <strong class="alert-summary-value">Not reported</strong>
-            <div class="alert-summary-status">Calibration status is not included in readings.</div>
+            <div class="alert-summary-note" id="sensor-reference-note">Upstream reference distance</div>
+            <strong class="alert-summary-value" id="sensor-reference-distance">Waiting for data</strong>
+            <div class="alert-summary-status" id="sensor-calibration-status">Reference distance is sent by the upstream node.</div>
           </article>
           <article class="alert-summary-item alert-tone-unavailable" id="packet-reliability-card">
             <div class="alert-summary-icon" aria-hidden="true">📦</div>
