@@ -24,6 +24,9 @@ _firebase_db = None
 _firebase_error = None
 _openweather_cache = {}
 _openweather_cache_lock = threading.Lock()
+_firebase_listener = None
+_firebase_listener_lock = threading.Lock()
+_high_risk_state_lock = threading.Lock()
 
 
 def firebase_db():
@@ -51,6 +54,7 @@ def firebase_db():
                 {"databaseURL": database_url},
             )
         _firebase_db = db
+        _start_high_risk_listener(db)
         return _firebase_db
     except Exception as error:
         _firebase_error = f"Firebase initialization failed: {error}"
@@ -231,6 +235,71 @@ def openweather_error_message(error, data_name):
     if isinstance(error, ValueError):
         return f"OpenWeather returned unexpected {data_name} data."
     return f"OpenWeather {data_name} is temporarily unreachable. Try again shortly."
+
+
+
+def _is_high_risk(latest):
+    """Treat a HIGH device warning or model prediction as an alert condition."""
+    return any(
+        str(latest.get(field, "")).strip().upper() == "HIGH"
+        for field in ("device_risk", "predicted_risk")
+    )
+
+
+def _send_high_risk_notification():
+    """Send one urgent FCM topic message to subscribed AquaPredict installs."""
+    from firebase_admin import messaging
+
+    message = messaging.Message(
+        topic="aquapredict-high-risk",
+        notification=messaging.Notification(
+            title="AquaPredict high risk alert",
+            body=(
+                "High water surge risk detected at Taman Rimba Templer. "
+                "Stay clear of the waterline and move to higher ground."
+            ),
+        ),
+        android=messaging.AndroidConfig(
+            priority="high",
+            notification=messaging.AndroidNotification(
+                channel_id="aqua_high_risk",
+            ),
+        ),
+    )
+    messaging.send(message)
+
+
+def _on_latest_changed(event):
+    """Send an alert only when the latest reading enters HIGH risk."""
+    latest = event.data
+    if not isinstance(latest, dict):
+        return
+
+    is_high = _is_high_risk(latest)
+    try:
+        with _high_risk_state_lock:
+            state_ref = _firebase_db.reference("/notification_state/high_risk")
+            was_high = state_ref.get() is True
+            if is_high and not was_high:
+                _send_high_risk_notification()
+            state_ref.set(is_high)
+    except Exception as error:
+        print(f"High risk FCM notification failed: {error}")
+
+
+def _start_high_risk_listener(db):
+    """Watch Firebase latest readings for a transition into HIGH risk."""
+    global _firebase_listener
+    with _firebase_listener_lock:
+        if _firebase_listener is not None:
+            return
+        try:
+            _firebase_listener = db.reference("/latest").listen(
+                _on_latest_changed
+            )
+            print("High risk Firebase notification listener started.")
+        except Exception as error:
+            print(f"Could not start high risk Firebase listener: {error}")
 
 
 class DashboardHandler(SimpleHTTPRequestHandler):
