@@ -15,8 +15,7 @@ const demo = {
     rate_of_rise: 2.1,
     device_risk: "MODERATE",
     predicted_risk: "LOW",
-    rssi: -20,
-    snr: 7.5
+    rssi: -20
   }
 };
 const state = {
@@ -717,8 +716,6 @@ function renderHealth() {
   setHealthCardTone("telemetry-card", hasPacketNumber ? "neutral" : "unavailable");
   setHealthCardTone("gateway-card", state.connected ? "low" : "unavailable");
   $("rssi-value").textContent = latest.rssi == null ? "Not reported" : `${latest.rssi} dBm`;
-  const snr = latest.snr ?? latest.snr_db;
-  $("snr-value").textContent = snr == null ? "Not reported" : `${snr} dB`;
 }
 
 function setHealthCardTone(cardId, tone) {
