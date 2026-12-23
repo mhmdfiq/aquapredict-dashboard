@@ -256,6 +256,23 @@ function renderForecast() {
   renderTemperatureChart();
 }
 
+function recentRainfallCondition(current) {
+  if (!current) return "Unavailable";
+
+  const description = String(current.description || "").trim();
+  const rainfall = current.rainfall_last_hour_mm == null || current.rainfall_last_hour_mm === ""
+    ? NaN
+    : Number(current.rainfall_last_hour_mm);
+  const rainCondition = /\b(rain|drizzle|shower|thunderstorm|sleet)\b/i.test(description);
+
+  if (rainCondition) {
+    return description.charAt(0).toUpperCase() + description.slice(1);
+  }
+  if (Number.isFinite(rainfall) && rainfall > 0) return "Rain reported";
+  if (Number.isFinite(rainfall)) return "No rain";
+  return description ? description.charAt(0).toUpperCase() + description.slice(1) : "Unavailable";
+}
+
 /* Full forecast detail */
 function renderWeatherDetail() {
   const current = state.currentWeather || {};
@@ -282,8 +299,8 @@ function renderWeatherDetail() {
   const overviewRainfallNote = $("overview-rainfall-note");
   if (overviewRainfall) {
     overviewRainfall.textContent = state.currentWeather
-      ? `${weatherNumber(current.rainfall_last_hour_mm)} mm`
-      : "— mm";
+      ? recentRainfallCondition(current)
+      : "Waiting for data";
   }
   if (overviewRainfallNote) {
     overviewRainfallNote.textContent = state.currentWeather
@@ -628,21 +645,26 @@ function renderAlerts() {
       ? NaN
       : Number(current.rainfall_last_hour_mm);
     const hasRainfall = Number.isFinite(rainfall) && rainfall >= 0;
+    const description = String(current?.description || "");
+    const rainCondition = /\b(rain|drizzle|shower|thunderstorm|sleet)\b/i.test(description);
+    const hasWeather = Boolean(current && (description || hasRainfall));
     rainfallCard.classList.remove("alert-tone-neutral", "alert-tone-unavailable");
-    rainfallCard.classList.add(hasRainfall ? "alert-tone-neutral" : "alert-tone-unavailable");
-    $("alert-rain-value").textContent = hasRainfall
-      ? `${weatherNumber(rainfall)} mm`
+    rainfallCard.classList.add(hasWeather ? "alert-tone-neutral" : "alert-tone-unavailable");
+    $("alert-rain-value").textContent = hasWeather
+      ? recentRainfallCondition(current)
       : "Unavailable";
     $("alert-rain-note").textContent = current?.observed_at
       ? `OpenWeather · ${formatWeatherObservation(current.observed_at)}`
       : "OpenWeather · last hour";
-    $("alert-rain-status").textContent = hasRainfall
-      ? rainfall > 0
-        ? "Rain reported in the past hour"
-        : "No rain reported in the past hour"
-      : state.currentWeatherError
-        ? "Current rainfall data unavailable"
-        : "Waiting for weather data";
+    $("alert-rain-status").textContent = !hasWeather
+      ? state.currentWeatherError
+        ? "Current weather data unavailable"
+        : "Waiting for weather data"
+      : rainCondition
+        ? "OpenWeather rain condition"
+        : hasRainfall && rainfall > 0
+          ? "Rain reported in the past hour"
+          : "No rain reported in the past hour";
   }
 
   renderPacketMetrics(latest);
