@@ -250,12 +250,12 @@
               • <span id="alert-rate-value">Rate not reported</span>
             </strong>
           </article>
-          <article class="alert-summary-item alert-tone-unavailable">
+          <article class="alert-summary-item alert-tone-unavailable" id="packet-loss-card">
             <div class="alert-summary-icon" aria-hidden="true">📦</div>
             <div class="alert-summary-title">Network Packet Loss</div>
-            <div class="alert-summary-note">LoRa reliability</div>
-            <strong class="alert-summary-value">Not reported</strong>
-            <div class="alert-summary-status">Packet counters are not in the data feed</div>
+            <div class="alert-summary-note" id="packet-loss-note">LoRa reliability</div>
+            <strong class="alert-summary-value" id="packet-loss-value">Waiting for data</strong>
+            <div class="alert-summary-status" id="packet-loss-status">Packet counters are not in the data feed</div>
           </article>
         </div>
       </div>
@@ -304,12 +304,12 @@
             <strong class="alert-summary-value">Not reported</strong>
             <div class="alert-summary-status">Calibration status is not included in readings.</div>
           </article>
-          <article class="alert-summary-item alert-tone-unavailable">
+          <article class="alert-summary-item alert-tone-unavailable" id="packet-reliability-card">
             <div class="alert-summary-icon" aria-hidden="true">📦</div>
             <div class="alert-summary-title">Packet Reliability</div>
-            <div class="alert-summary-note">Recent packet delivery</div>
-            <strong class="alert-summary-value">Not reported</strong>
-            <div class="alert-summary-status">Packet counters are not included in the data feed.</div>
+            <div class="alert-summary-note" id="packet-reliability-note">Recent packet delivery</div>
+            <strong class="alert-summary-value" id="packet-reliability-value">Waiting for data</strong>
+            <div class="alert-summary-status" id="packet-reliability-status">Packet counters are not included in the data feed.</div>
           </article>
         </div>
       </div>

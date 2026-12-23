@@ -634,6 +634,53 @@ function renderAlerts() {
         ? "Current rainfall data unavailable"
         : "Waiting for weather data";
   }
+
+  renderPacketMetrics(latest);
+}
+
+function renderPacketMetrics(latest) {
+  const received = Number(latest.packets_received);
+  const lost = Number(latest.packets_lost);
+  const expected = Number(latest.packets_expected);
+  const hasCounters = [received, lost, expected].every(Number.isFinite)
+    && received >= 0
+    && lost >= 0
+    && expected >= received
+    && expected === received + lost;
+
+  const cards = [
+    {
+      card: $("packet-loss-card"),
+      note: $("packet-loss-note"),
+      value: $("packet-loss-value"),
+      status: $("packet-loss-status")
+    },
+    {
+      card: $("packet-reliability-card"),
+      note: $("packet-reliability-note"),
+      value: $("packet-reliability-value"),
+      status: $("packet-reliability-status")
+    }
+  ];
+
+  cards.forEach((parts) => {
+    if (!parts.card || !parts.note || !parts.value || !parts.status) return;
+    parts.card.classList.remove("alert-tone-neutral", "alert-tone-unavailable");
+    parts.card.classList.add(hasCounters ? "alert-tone-neutral" : "alert-tone-unavailable");
+    parts.note.textContent = hasCounters
+      ? `Cumulative since gateway boot · ${received} received`
+      : "LoRa packet counters";
+    parts.value.textContent = hasCounters
+      ? `${(expected ? lost * 100 / expected : 0).toFixed(2)}% loss`
+      : "Waiting for data";
+    parts.status.textContent = !hasCounters
+      ? "Packet counters are not included in the latest reading."
+      : expected === 0
+        ? "No packets received yet"
+        : lost === 0
+          ? `No packets lost across ${received} received`
+          : `${lost} packet${lost === 1 ? "" : "s"} missed of ${expected} expected`;
+  });
 }
 
 function renderHealth() {
