@@ -2,7 +2,6 @@
 
 This is a separate HTML/CSS/JavaScript dashboard prototype based on the FYP wireframe. It includes Overview, Forecast, Risk & Alerts, Network Health, and History sections. The Python server serves the site and reads Firebase Realtime Database with the Admin SDK; the service-account key stays on the server and is never sent to the browser.
 
-The project mirror did not contain the active `FYP-Water-Surge` application files, so this prototype is not yet merged into or wired into the Streamlit project.
 
 ## Project files
 
