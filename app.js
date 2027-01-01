@@ -216,7 +216,7 @@ function renderLatest() {
   $("model-assessment").textContent = predictedRisk === "UNKNOWN"
     ? "Not included in reading"
     : latest.prediction_mode === "lab_simulation_5min"
-      ? `${predictedRisk} · lab simulation · 5 min ahead`
+      ? `${predictedRisk} · 5 min ahead`
       : latest.simulation_mode
         ? `${predictedRisk} · lab mode · water-only fallback`
         : `${predictedRisk} · demo prediction`;
