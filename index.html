@@ -223,7 +223,7 @@
       <div class="alerts-overview">
         <div class="alerts-intro">
           <h2>Alert History (Automated)</h2>
-          <p>Current rainfall and warnings from the latest sensor and weather data.</p>
+          <p>Current weather and warnings from the latest sensor and weather data.</p>
         </div>
         <div class="alert-summary" id="alert-summary" aria-live="polite">
           <article class="alert-summary-item alert-tone-unknown" id="alert-risk-card">
@@ -235,12 +235,12 @@
               • <span id="alert-risk-level">Water level not reported</span>
             </strong>
           </article>
-          <article class="alert-summary-item alert-tone-neutral" id="alert-rain-card">
-            <div class="alert-summary-icon" aria-hidden="true">🌧️</div>
-            <div class="alert-summary-title">Recent Rainfall</div>
-            <div class="alert-summary-note" id="alert-rain-note">OpenWeather · last hour</div>
-            <strong class="alert-summary-value" id="alert-rain-value">Waiting for data</strong>
-            <div class="alert-summary-status" id="alert-rain-status">Waiting for weather data</div>
+          <article class="alert-summary-item alert-tone-neutral" id="alert-weather-card">
+            <div class="alert-summary-icon" id="alert-weather-icon" aria-hidden="true">☁️</div>
+            <div class="alert-summary-title">Current Weather</div>
+            <div class="alert-summary-note" id="alert-weather-note">OpenWeather · current conditions</div>
+            <strong class="alert-summary-value" id="alert-weather-value">Waiting for data</strong>
+            <div class="alert-summary-status" id="alert-weather-status">Waiting for weather data</div>
           </article>
           <article class="alert-summary-item alert-tone-neutral" id="alert-rate-card">
             <div class="alert-summary-icon" aria-hidden="true">📉</div>

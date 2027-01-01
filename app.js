@@ -215,7 +215,11 @@ function renderLatest() {
   $("device-assessment").textContent = deviceRisk === "UNKNOWN" ? "Not included in reading" : deviceRisk;
   $("model-assessment").textContent = predictedRisk === "UNKNOWN"
     ? "Not included in reading"
-    : `${predictedRisk} · demo prediction`;
+    : latest.prediction_mode === "lab_simulation_5min"
+      ? `${predictedRisk} · lab simulation · 5 min ahead`
+      : latest.simulation_mode
+        ? `${predictedRisk} · lab mode · water-only fallback`
+        : `${predictedRisk} · demo prediction`;
   $("device-dot").style.background = riskColor(deviceRisk);
   const rate = Number(latest.rate_of_rise);
   $("rise-trend").textContent = rate > 0.02 ? "Rising" : rate < -0.02 ? "Falling" : "Stable";
@@ -256,21 +260,15 @@ function renderForecast() {
   renderTemperatureChart();
 }
 
-function recentRainfallCondition(current) {
-  if (!current) return "Unavailable";
-
-  const description = String(current.description || "").trim();
-  const rainfall = current.rainfall_last_hour_mm == null || current.rainfall_last_hour_mm === ""
-    ? NaN
-    : Number(current.rainfall_last_hour_mm);
-  const rainCondition = /\b(rain|drizzle|shower|thunderstorm|sleet)\b/i.test(description);
-
-  if (rainCondition) {
-    return description.charAt(0).toUpperCase() + description.slice(1);
-  }
-  if (Number.isFinite(rainfall) && rainfall > 0) return "Rain reported";
-  if (Number.isFinite(rainfall)) return "No rain";
-  return description ? description.charAt(0).toUpperCase() + description.slice(1) : "Unavailable";
+function currentWeatherIcon(description) {
+  const text = String(description || "").toLowerCase();
+  if (text.includes("thunder")) return "⛈️";
+  if (text.includes("rain") || text.includes("drizzle")) return "🌧️";
+  if (text.includes("snow")) return "🌨️";
+  if (text.includes("clear")) return "☀️";
+  if (text.includes("cloud")) return "☁️";
+  if (text.includes("fog") || text.includes("mist") || text.includes("haze")) return "🌫️";
+  return "🌤️";
 }
 
 /* Full forecast detail */
@@ -642,33 +640,25 @@ function renderAlerts() {
   $("alert-rate-time").textContent = latestTime;
   $("alert-rate-value").textContent = rateText;
 
-  const rainfallCard = $("alert-rain-card");
-  if (rainfallCard) {
+  const weatherCard = $("alert-weather-card");
+  if (weatherCard) {
     const current = state.currentWeather;
-    const rainfall = current?.rainfall_last_hour_mm == null
-      ? NaN
-      : Number(current.rainfall_last_hour_mm);
-    const hasRainfall = Number.isFinite(rainfall) && rainfall >= 0;
-    const description = String(current?.description || "");
-    const rainCondition = /\b(rain|drizzle|shower|thunderstorm|sleet)\b/i.test(description);
-    const hasWeather = Boolean(current && (description || hasRainfall));
-    rainfallCard.classList.remove("alert-tone-neutral", "alert-tone-unavailable");
-    rainfallCard.classList.add(hasWeather ? "alert-tone-neutral" : "alert-tone-unavailable");
-    $("alert-rain-value").textContent = hasWeather
-      ? recentRainfallCondition(current)
+    const description = String(current?.description || "").trim();
+    const hasWeather = Boolean(description);
+    weatherCard.classList.remove("alert-tone-neutral", "alert-tone-unavailable");
+    weatherCard.classList.add(hasWeather ? "alert-tone-neutral" : "alert-tone-unavailable");
+    $("alert-weather-value").textContent = hasWeather
+      ? description.charAt(0).toUpperCase() + description.slice(1)
       : "Unavailable";
-    $("alert-rain-note").textContent = current?.observed_at
-      ? `OpenWeather · ${formatWeatherObservation(current.observed_at)}`
-      : "OpenWeather · last hour";
-    $("alert-rain-status").textContent = !hasWeather
+    $("alert-weather-icon").textContent = hasWeather ? currentWeatherIcon(description) : "◌";
+    $("alert-weather-note").textContent = current?.observed_at
+      ? "OpenWeather · " + formatWeatherObservation(current.observed_at)
+      : "OpenWeather · current conditions";
+    $("alert-weather-status").textContent = !hasWeather
       ? state.currentWeatherError
         ? "Current weather data unavailable"
         : "Waiting for weather data"
-      : rainCondition
-        ? "OpenWeather rain condition"
-        : hasRainfall && rainfall > 0
-          ? "Rain reported in the past hour"
-          : "No rain reported in the past hour";
+      : current.location || "Regional weather estimate";
   }
 
   renderPacketMetrics(latest);
