@@ -1000,7 +1000,7 @@ document.querySelectorAll("[data-open-view]").forEach((button) => {
 });
 let logoClickCount = 0;
 let logoClickResetTimer = null;
-document.querySelector(".brand")?.addEventListener("click", (event) => {
+document.querySelector(".brand-logo")?.addEventListener("click", (event) => {
   event.preventDefault();
   showView("overview");
   logoClickCount += 1;
