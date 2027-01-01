@@ -5,6 +5,7 @@ import json
 import os
 import threading
 import time
+import uuid
 from datetime import datetime, timezone
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -278,6 +279,13 @@ class DashboardHandler(SimpleHTTPRequestHandler):
             except Exception as error:
                 self.send_json(503, {"error": str(error)})
             return
+        if path == "/api/calibration":
+            try:
+                request = firebase_db().reference("/settings/calibration_request").get()
+                self.send_json(200, request or {})
+            except Exception as error:
+                self.send_json(503, {"error": str(error)})
+            return
         if path == "/api/current-weather":
             try:
                 self.send_json(200, get_current_weather())
@@ -298,6 +306,41 @@ class DashboardHandler(SimpleHTTPRequestHandler):
                 )
             return
         super().do_GET()
+
+    def do_POST(self):
+        """Create an upstream reference-distance calibration request."""
+        path = urlparse(self.path).path
+        if path != "/api/calibration":
+            self.send_json(404, {"error": "Not found."})
+            return
+
+        try:
+            content_length = int(self.headers.get("Content-Length", "0"))
+            if content_length <= 0 or content_length > 4096:
+                self.send_json(400, {"error": "Send one calibration value in centimetres."})
+                return
+            payload = json.loads(self.rfile.read(content_length).decode("utf-8"))
+            raw_distance = payload["reference_distance_cm"]
+            if isinstance(raw_distance, bool):
+                raise ValueError
+            reference_distance_cm = float(raw_distance)
+            if not 1.0 <= reference_distance_cm <= 500.0:
+                raise ValueError
+        except (UnicodeDecodeError, json.JSONDecodeError, KeyError, TypeError, ValueError):
+            self.send_json(400, {"error": "Reference distance must be a number from 1 to 500 cm."})
+            return
+
+        request = {
+            "request_id": uuid.uuid4().hex,
+            "reference_distance_cm": round(reference_distance_cm, 2),
+            "status": "pending",
+            "requested_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        }
+        try:
+            firebase_db().reference("/settings/calibration_request").set(request)
+            self.send_json(202, request)
+        except Exception as error:
+            self.send_json(503, {"error": str(error)})
 
     def log_message(self, format, *args):
         print(f"{self.log_date_time_string()} {self.address_string()} {format % args}")

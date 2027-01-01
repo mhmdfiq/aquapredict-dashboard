@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#123B32">
+  <title>Upstream Calibration | AquaPredict</title>
+  <link rel="icon" type="image/png" href="/Aqua_Predict_logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: "DM Sans", sans-serif;
+      color: #18382e;
+      background: #f2f6f2;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+      --green: #20c889;
+      --blue: #79a3d0;
+      --red: #dc5061;
+      --muted: #657b70;
+      --line: #d8e5dd;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; }
+    .site-header {
+      min-height: 92px;
+      padding: 12px clamp(18px, 4vw, 54px);
+      display: flex;
+      align-items: center;
+      gap: 26px;
+      color: #fff;
+      background: #123b32;
+      border-bottom: 1px solid #2f5e4e;
+    }
+    .brand { display: inline-flex; align-items: center; flex: 0 0 auto; }
+    .brand-logo { width: 72px; height: 72px; object-fit: contain; border-radius: 9px; }
+    .site-card {
+      padding: 11px 14px;
+      border: 1px solid #ffffff24;
+      border-radius: 10px;
+      background: #ffffff0e;
+    }
+    .site-card strong, .site-card small { display: block; }
+    .site-card strong { font-size: 12px; }
+    .site-card small { margin-top: 4px; color: #bdd2c7; font-size: 11px; }
+    .header-page-title {
+      margin-left: auto;
+      font: 700 17px Manrope, sans-serif;
+      text-align: right;
+    }
+    main { width: min(760px, calc(100% - 32px)); margin: 54px auto; }
+    .calibration-card {
+      padding: clamp(24px, 5vw, 44px);
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      box-shadow: 0 16px 40px #123b3210;
+    }
+    .eyebrow { color: #668074; font-size: 11px; font-weight: 700; letter-spacing: .14em; }
+    h1 { margin: 10px 0 8px; font: 700 clamp(24px, 4vw, 32px) Manrope, sans-serif; }
+    .intro { margin: 0; max-width: 590px; color: var(--muted); line-height: 1.65; }
+    .form-row { margin-top: 32px; }
+    label { display: block; margin-bottom: 9px; font-size: 14px; font-weight: 700; }
+    .input-wrap { display: flex; align-items: stretch; max-width: 430px; }
+    input {
+      width: 100%; min-width: 0; height: 52px; padding: 0 15px;
+      border: 1px solid #b8c9bf; border-right: 0; border-radius: 9px 0 0 9px;
+      color: #18382e; background: #fff; font: 600 18px "DM Sans", sans-serif;
+    }
+    input:focus { outline: 3px solid #2f855a30; outline-offset: 1px; }
+    .unit { display: grid; place-items: center; width: 58px; border: 1px solid #b8c9bf; border-radius: 0 9px 9px 0; background: #f5f8f5; color: #52685d; }
+    .hint { margin: 9px 0 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
+    .current-value { margin: 22px 0 0; color: var(--muted); font-size: 13px; }
+    .current-value strong { color: #18382e; }
+    .submit-button {
+      margin-top: 25px; min-height: 48px; padding: 0 24px; border: 0; border-radius: 9px;
+      color: #fff; background: #197f5c; font: 700 14px "DM Sans", sans-serif; cursor: pointer;
+    }
+    .submit-button:hover { background: #12694b; }
+    .submit-button:disabled { cursor: wait; opacity: .6; }
+    #request-status { min-height: 24px; margin-top: 18px; color: #52685d; font-size: 13px; line-height: 1.5; }
+    #request-status[data-tone="error"] { color: #b42336; }
+    #request-status[data-tone="pending"] { color: #38689a; }
+    .footer-note { margin-top: 28px; color: #74867d; font-size: 11px; line-height: 1.6; }
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; padding: 18px;
+      background: rgb(20 30 25 / 36%); backdrop-filter: blur(2px);
+    }
+    .modal-backdrop[hidden] { display: none; }
+    .modal {
+      width: min(376px, 100%); overflow: hidden; position: relative; border-radius: 14px;
+      background: #fff; box-shadow: 0 16px 36px #0003; text-align: center;
+    }
+    .modal-banner { height: 172px; display: grid; place-items: center; background: var(--blue); color: #fff; }
+    .modal-success .modal-banner { height: 190px; background: var(--green); }
+    .modal-symbol {
+      display: grid; place-items: center; width: 86px; height: 86px;
+      border: 3px solid #fff; border-radius: 50%; color: #fff; font-size: 52px; font-weight: 300; line-height: 1;
+    }
+    .modal-success .modal-symbol { width: 100px; height: 100px; font-size: 62px; }
+    .modal-close {
+      position: absolute; top: 13px; right: 16px; z-index: 1; border: 0; padding: 0;
+      color: #365d83; background: transparent; font-size: 26px; line-height: 1; cursor: pointer;
+    }
+    .modal-success .modal-close { color: #127954; }
+    .modal-body { padding: 30px 24px 34px; }
+    .modal-body h2 { margin: 0; color: #172b3c; font: 700 22px Manrope, sans-serif; }
+    .modal-body p { margin: 24px 0 30px; color: #657b70; font-size: 17px; line-height: 1.5; }
+    .modal-actions { display: flex; justify-content: center; gap: 12px; }
+    .modal-button {
+      min-width: 124px; min-height: 44px; border: 0; border-radius: 24px; color: #fff;
+      background: var(--blue); font: 500 16px "DM Sans", sans-serif; cursor: pointer;
+    }
+    .modal-button.cancel { background: var(--red); }
+    .modal-success .modal-button { min-width: 175px; background: var(--green); }
+    @media (max-width: 560px) {
+      .site-header { min-height: 76px; gap: 12px; padding: 9px 14px; }
+      .brand-logo { width: 56px; height: 56px; }
+      .site-card { padding: 8px 9px; }
+      .header-page-title { font-size: 13px; }
+      main { margin-top: 28px; }
+      .modal-banner { height: 145px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="/" aria-label="Return to AquaPredict overview">
+      <img class="brand-logo" src="/Aqua_Predict_logo.png" alt="AquaPredict">
+    </a>
+    <div class="site-card"><strong>Taman Rimba Templer</strong><small>Rawang, Selangor</small></div>
+    <div class="header-page-title">Input the water reference calibration</div>
+  </header>
+
+  <main>
+    <section class="calibration-card" aria-labelledby="calibration-title">
+      <div class="eyebrow">UPSTREAM WATER LEVEL SENSOR</div>
+      <h1 id="calibration-title">Reference distance</h1>
+      <p class="intro">Enter the measured distance from the ultrasonic sensor face to the bucket’s zero-water reference point. The upstream ESP32 will save this value and use it to calculate water level.</p>
+      <form id="calibration-form">
+        <div class="form-row">
+          <label for="reference-distance">Water reference distance</label>
+          <div class="input-wrap">
+            <input id="reference-distance" name="reference-distance" type="number" min="1" max="500" step="0.01" inputmode="decimal" placeholder="e.g. 37.20" required>
+            <span class="unit">cm</span>
+          </div>
+          <p class="hint">Use the measured empty-bucket sensor-to-bottom distance. Allowed range: 1–500 cm.</p>
+        </div>
+        <p class="current-value">Current upstream reference: <strong id="current-reference">Loading…</strong></p>
+        <button class="submit-button" id="calibrate-button" type="submit">Update upstream reference</button>
+      </form>
+      <div id="request-status" role="status" aria-live="polite"></div>
+      <p class="footer-note">The dashboard will confirm completion after it receives an acknowledgement from the upstream ESP32.</p>
+    </section>
+  </main>
+
+  <div class="modal-backdrop" id="confirm-backdrop" hidden>
+    <section class="modal" role="dialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-message">
+      <button class="modal-close" type="button" data-close-modal aria-label="Close confirmation">×</button>
+      <div class="modal-banner"><span class="modal-symbol" aria-hidden="true">?</span></div>
+      <div class="modal-body">
+        <h2 id="confirm-title">Confirm calibration</h2>
+        <p id="confirm-message">Send this reference distance to the upstream sensor?</p>
+        <div class="modal-actions">
+          <button class="modal-button" id="confirm-submit" type="button">Okay</button>
+          <button class="modal-button cancel" id="confirm-cancel" type="button">Cancel</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="modal-backdrop" id="success-backdrop" hidden>
+    <section class="modal modal-success" role="dialog" aria-modal="true" aria-labelledby="success-title" aria-describedby="success-message">
+      <button class="modal-close" type="button" data-close-modal aria-label="Close success message">×</button>
+      <div class="modal-banner"><span class="modal-symbol" aria-hidden="true">✓</span></div>
+      <div class="modal-body">
+        <h2 id="success-title">Calibration updated</h2>
+        <p id="success-message">The upstream sensor confirmed the new reference distance.</p>
+        <div class="modal-actions"><button class="modal-button" id="success-close" type="button">Okay</button></div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const form = document.querySelector("#calibration-form");
+    const input = document.querySelector("#reference-distance");
+    const status = document.querySelector("#request-status");
+    const calibrateButton = document.querySelector("#calibrate-button");
+    const confirmBackdrop = document.querySelector("#confirm-backdrop");
+    const successBackdrop = document.querySelector("#success-backdrop");
+    let requestedValue = null;
+    let requestInProgress = false;
+
+    function showModal(element) {
+      element.hidden = false;
+      element.querySelector("button")?.focus();
+    }
+    function hideModal(element) {
+      element.hidden = true;
+    }
+    function setStatus(message, tone = "") {
+      status.textContent = message;
+      status.dataset.tone = tone;
+    }
+    async function fetchJson(url, options = {}) {
+      const response = await fetch(url, {
+        cache: "no-store",
+        headers: { "Content-Type": "application/json", ...(options.headers || {}) },
+        ...options
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(payload.error || `Request failed (${response.status}).`);
+      return payload;
+    }
+    async function loadCurrentReference() {
+      try {
+        const latest = await fetchJson("/api/latest");
+        const value = Number(latest.reference_distance_cm);
+        if (Number.isFinite(value)) {
+          document.querySelector("#current-reference").textContent = `${value.toFixed(2)} cm`;
+          input.value = value.toFixed(2);
+        } else {
+          document.querySelector("#current-reference").textContent = "Not included in latest reading";
+        }
+      } catch (error) {
+        document.querySelector("#current-reference").textContent = "Unavailable";
+      }
+    }
+    async function waitForUpstream(requestId, value) {
+      setStatus("Request sent. Waiting for the upstream ESP32 to save and confirm it…", "pending");
+      requestInProgress = true;
+      calibrateButton.disabled = true;
+      let waitSeconds = 0;
+      while (requestInProgress) {
+        await new Promise((resolve) => window.setTimeout(resolve, 1500));
+        waitSeconds += 1.5;
+        try {
+          const request = await fetchJson("/api/calibration");
+          if (request.request_id !== requestId) {
+            requestInProgress = false;
+            setStatus("This request was replaced by a newer calibration request. Refresh and try again.", "error");
+            calibrateButton.disabled = false;
+            return;
+          }
+          if (request.status === "applied") {
+            requestInProgress = false;
+            calibrateButton.disabled = false;
+            const applied = Number(request.reference_distance_cm ?? value);
+            document.querySelector("#current-reference").textContent = `${applied.toFixed(2)} cm`;
+            setStatus("Upstream calibration confirmed.");
+            document.querySelector("#success-message").textContent =
+              `The upstream ESP32 saved the reference distance as ${applied.toFixed(2)} cm.`;
+            showModal(successBackdrop);
+            return;
+          }
+        } catch (error) {
+          if (waitSeconds > 30) setStatus("Still waiting for the upstream acknowledgement. Check that the VM bridge and both LoRa nodes are running.", "pending");
+        }
+        if (waitSeconds > 30) {
+          setStatus("Still waiting for the upstream acknowledgement. Check that the VM bridge and both LoRa nodes are running.", "pending");
+        }
+      }
+    }
+    async function submitCalibration() {
+      hideModal(confirmBackdrop);
+      setStatus("Sending calibration request…", "pending");
+      try {
+        const request = await fetchJson("/api/calibration", {
+          method: "POST",
+          body: JSON.stringify({ reference_distance_cm: requestedValue })
+        });
+        await waitForUpstream(request.request_id, requestedValue);
+      } catch (error) {
+        setStatus(error.message, "error");
+      }
+    }
+
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const value = Number(input.value);
+      if (!Number.isFinite(value) || value < 1 || value > 500) {
+        input.setCustomValidity("Enter a distance from 1 to 500 cm.");
+        input.reportValidity();
+        return;
+      }
+      input.setCustomValidity("");
+      requestedValue = Math.round(value * 100) / 100;
+      document.querySelector("#confirm-message").textContent =
+        `Send ${requestedValue.toFixed(2)} cm to the upstream ESP32 and store it as the water reference?`;
+      showModal(confirmBackdrop);
+    });
+    document.querySelector("#confirm-submit").addEventListener("click", submitCalibration);
+    document.querySelector("#confirm-cancel").addEventListener("click", () => hideModal(confirmBackdrop));
+    document.querySelector("#success-close").addEventListener("click", () => hideModal(successBackdrop));
+    document.querySelectorAll("[data-close-modal]").forEach((button) => {
+      button.addEventListener("click", () => hideModal(button.closest(".modal-backdrop")));
+    });
+    document.querySelectorAll(".modal-backdrop").forEach((backdrop) => {
+      backdrop.addEventListener("click", (event) => {
+        if (event.target === backdrop) hideModal(backdrop);
+      });
+    });
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && !requestInProgress) {
+        hideModal(confirmBackdrop);
+        hideModal(successBackdrop);
+      }
+    });
+    loadCurrentReference();
+  </script>
+</body>
+</html>
