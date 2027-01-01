@@ -41,3 +41,10 @@ The included `render.yaml` is configured for a free Render web service. Free ser
 5. Deploy or redeploy, then open the assigned `onrender.com` URL. Confirm the latest Firebase reading appears before connecting a purchased domain.
 
 The service-account file is kept in Render's secret-file storage and read only by the Python server. The browser never receives it. The platform health check only checks that the web server responds; `/api/latest` verifies Firebase after the secret file and URL are configured. If the dashboard should be private, add authentication before sharing the public URL; Firebase admin access allows the server to read the database even while client rules remain restricted.
+
+
+## High-risk push notifications
+
+The server watches Firebase Realtime Database `/latest`. When either `device_risk` or `predicted_risk` changes into `HIGH`, it sends an FCM notification to the `aquapredict-high-risk` topic. The Flutter Android app subscribes to this topic after notification permission is granted. The existing Firebase Admin service-account secret is used for both Realtime Database access and FCM; keep it in Render Secret Files and never include it in the app.
+
+The Firebase listener must remain connected for background alerts. Render free web services can sleep when idle, which pauses this listener; reliable alerts while every app is closed require an always-on service or a Firebase Realtime Database trigger function.
