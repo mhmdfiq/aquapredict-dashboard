@@ -1007,12 +1007,17 @@ document.querySelector(".brand")?.addEventListener("click", (event) => {
   window.clearTimeout(logoClickResetTimer);
   if (logoClickCount >= 5) {
     logoClickCount = 0;
-    window.open("/calibration.html", "_blank", "noopener");
+    const calibrationWindow = window.open("/calibration.html", "_blank");
+    if (calibrationWindow) {
+      calibrationWindow.opener = null;
+    } else {
+      window.location.assign("/calibration.html");
+    }
     return;
   }
   logoClickResetTimer = window.setTimeout(() => {
     logoClickCount = 0;
-  }, 2500);
+  }, 4000);
 });
 $("refresh-button")?.addEventListener("click", () => loadDashboard(true));
 $("export-history")?.addEventListener("click", exportHistory);
