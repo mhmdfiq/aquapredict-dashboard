@@ -7,7 +7,7 @@
   <title>AquaPredict | Water Surge Monitor</title>
   <link rel="stylesheet" href="/styles.css">
   <link rel="icon" type="image/png" href="/Aqua_Predict_logo.png">
-  <script src="/app.js?v=calibration-2" defer></script>
+  <script src="/app.js?v=current-condition-1" defer></script>
 </head>
 <body>
   <aside class="sidebar">
@@ -108,9 +108,9 @@
               <button class="text-button" type="button" data-open-view="forecast">Full forecast →</button>
             </div>
             <div class="overview-rain-observation" aria-live="polite">
-              <span class="overview-rain-icon" aria-hidden="true">☂</span>
+              <span class="overview-rain-icon" id="overview-weather-icon" aria-hidden="true">◌</span>
               <div class="overview-rain-copy">
-                <small>RECENT RAIN · LAST HOUR</small>
+                <small>CURRENT WEATHER</small>
                 <strong id="overview-rainfall">Waiting for data</strong>
               </div>
               <span class="overview-rain-note" id="overview-rainfall-note">Waiting for weather data</span>

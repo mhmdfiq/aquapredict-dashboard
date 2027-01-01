@@ -295,20 +295,24 @@ function renderWeatherDetail() {
   if ($("current-weather-rainfall")) {
     $("current-weather-rainfall").textContent = weatherNumber(current.rainfall_last_hour_mm);
   }
-  const overviewRainfall = $("overview-rainfall");
-  const overviewRainfallNote = $("overview-rainfall-note");
-  if (overviewRainfall) {
-    overviewRainfall.textContent = state.currentWeather
-      ? recentRainfallCondition(current)
-      : "Waiting for data";
+  const overviewCondition = $("overview-rainfall");
+  const overviewConditionNote = $("overview-rainfall-note");
+  const overviewWeatherIcon = $("overview-weather-icon");
+  if (overviewCondition) {
+    overviewCondition.textContent = state.currentWeather
+      ? current.description || "Conditions unavailable"
+      : state.currentWeatherError ? "Unavailable" : "Waiting for data";
   }
-  if (overviewRainfallNote) {
-    overviewRainfallNote.textContent = state.currentWeather
-      ? `OpenWeather · ${formatWeatherObservation(current.observed_at)}`
+  if (overviewWeatherIcon) overviewWeatherIcon.textContent = weatherSymbol(current.description);
+  if (overviewConditionNote) {
+    overviewConditionNote.textContent = state.currentWeather
+      ? current.observed_at
+        ? `OpenWeather · ${formatWeatherObservation(current.observed_at)}`
+        : "OpenWeather"
       : state.currentWeatherError
-        ? "Current rainfall unavailable"
+        ? "Current weather unavailable"
         : "Waiting for weather data";
-    overviewRainfallNote.title = state.currentWeatherError || "";
+    overviewConditionNote.title = state.currentWeatherError || "";
   }
   if ($("weather-condition")) $("weather-condition").textContent = current.description || "Current conditions unavailable";
   if ($("weather-icon")) $("weather-icon").textContent = weatherSymbol(current.description);
