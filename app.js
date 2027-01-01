@@ -618,7 +618,7 @@ function renderAlerts() {
       ? "Upward trend detected"
       : rate < -0.02
         ? "Water level is falling"
-        : "Water level is stable";
+        : "No upward trend detected";
   const riskCard = $("alert-risk-card");
   ["high", "moderate", "low", "unknown"].forEach((tone) => {
     riskCard.classList.remove(`alert-tone-${tone}`);
