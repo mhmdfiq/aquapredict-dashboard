@@ -998,9 +998,21 @@ document.querySelectorAll(".nav-link").forEach((button) => {
 document.querySelectorAll("[data-open-view]").forEach((button) => {
   button.addEventListener("click", () => showView(button.dataset.openView));
 });
+let logoClickCount = 0;
+let logoClickResetTimer = null;
 document.querySelector(".brand")?.addEventListener("click", (event) => {
   event.preventDefault();
   showView("overview");
+  logoClickCount += 1;
+  window.clearTimeout(logoClickResetTimer);
+  if (logoClickCount >= 5) {
+    logoClickCount = 0;
+    window.open("/calibration.html", "_blank", "noopener");
+    return;
+  }
+  logoClickResetTimer = window.setTimeout(() => {
+    logoClickCount = 0;
+  }, 2500);
 });
 $("refresh-button")?.addEventListener("click", () => loadDashboard(true));
 $("export-history")?.addEventListener("click", exportHistory);
