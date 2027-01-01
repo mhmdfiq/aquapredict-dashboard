@@ -294,7 +294,13 @@
     });
     document.querySelector("#confirm-submit").addEventListener("click", submitCalibration);
     document.querySelector("#confirm-cancel").addEventListener("click", () => hideModal(confirmBackdrop));
-    document.querySelector("#success-close").addEventListener("click", () => hideModal(successBackdrop));
+    document.querySelector("#success-close").addEventListener("click", () => {
+      window.close();
+      // Browsers may keep tabs that were opened manually.
+      window.setTimeout(() => {
+        if (!window.closed) window.location.replace("/#view-overview");
+      }, 200);
+    });
     document.querySelectorAll("[data-close-modal]").forEach((button) => {
       button.addEventListener("click", () => hideModal(button.closest(".modal-backdrop")));
     });
