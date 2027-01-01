@@ -2315,6 +2315,10 @@ td {
   background: #D1FAE5;
 }
 
+.health-grid .alert-summary-icon {
+  background: #D1FAE5;
+}
+
 @media (max-width: 850px) {
   .alerts-overview {
     grid-template-columns: 1fr;

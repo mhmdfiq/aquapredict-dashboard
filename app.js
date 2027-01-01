@@ -618,7 +618,7 @@ function renderAlerts() {
       ? "Upward trend detected"
       : rate < -0.02
         ? "Water level is falling"
-        : "No upward trend detected";
+        : "Water level is stable";
   const riskCard = $("alert-risk-card");
   ["high", "moderate", "low", "unknown"].forEach((tone) => {
     riskCard.classList.remove(`alert-tone-${tone}`);
@@ -634,8 +634,15 @@ function renderAlerts() {
   $("alert-risk-level").textContent = levelText;
 
   const rateCard = $("alert-rate-card");
-  rateCard.classList.remove("alert-tone-moderate", "alert-tone-neutral");
-  rateCard.classList.add(rateWarning ? "alert-tone-moderate" : "alert-tone-neutral");
+  rateCard.classList.remove("alert-tone-high", "alert-tone-moderate", "alert-tone-low", "alert-tone-neutral");
+  const rateTone = !Number.isFinite(rate)
+    ? "alert-tone-neutral"
+    : rateWarning
+      ? "alert-tone-high"
+      : rate < -0.02
+        ? "alert-tone-moderate"
+        : "alert-tone-low";
+  rateCard.classList.add(rateTone);
   $("alert-rate-note").textContent = rateStatus;
   $("alert-rate-time").textContent = latestTime;
   $("alert-rate-value").textContent = rateText;
@@ -668,7 +675,8 @@ function renderPacketMetrics(latest) {
   const received = Number(latest.packets_received);
   const lost = Number(latest.packets_lost);
   const expected = Number(latest.packets_expected);
-  const hasCounters = [received, lost, expected].every(Number.isFinite)
+  const hasCounters = [latest.packets_received, latest.packets_lost, latest.packets_expected]
+    .every((value) => value != null && value !== "" && Number.isFinite(Number(value)))
     && received >= 0
     && lost >= 0
     && expected >= received
@@ -691,8 +699,13 @@ function renderPacketMetrics(latest) {
 
   cards.forEach((parts) => {
     if (!parts.card || !parts.note || !parts.value || !parts.status) return;
-    parts.card.classList.remove("alert-tone-neutral", "alert-tone-unavailable");
-    parts.card.classList.add(hasCounters ? "alert-tone-neutral" : "alert-tone-unavailable");
+    parts.card.classList.remove("alert-tone-neutral", "alert-tone-unavailable", "alert-tone-high", "alert-tone-low");
+    const tone = !hasCounters
+      ? "alert-tone-unavailable"
+      : parts.card.id === "packet-loss-card" && expected > 0
+        ? (lost * 100 / expected > 5 ? "alert-tone-high" : "alert-tone-low")
+        : "alert-tone-neutral";
+    parts.card.classList.add(tone);
     parts.note.textContent = hasCounters
       ? `Cumulative since gateway boot · ${received} received`
       : "LoRa packet counters";
